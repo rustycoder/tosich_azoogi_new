@@ -41,6 +41,18 @@ class DocumentationTest extends TestCase
             'emails',
             'staff',
             'deployment',
+            'mcp-backend',
+            'mcp-frontend',
+            // AI & Automation topics
+            'ai-models',
+            'ai-rates',
+            'ai-widget',
+            'ai-rules',
+            'ai-context',
+            'ai-faqs',
+            'ai-prompt',
+            'ai-chat-logs',
+            'ai-testing',
             // Test backward-compatible aliases as well
             'media',
             'content',
@@ -50,6 +62,26 @@ class DocumentationTest extends TestCase
             'ordering',
             'airtable',
             'catalog',
+            'models',
+            'model',
+            'rates',
+            'rate',
+            'pricing',
+            'cost',
+            'widget',
+            'branding',
+            'rules',
+            'rule',
+            'context',
+            'company-info',
+            'faqs',
+            'faq',
+            'prompt',
+            'chat-logs',
+            'chat',
+            'conversations',
+            'sessions',
+            'mcp',
         ];
 
         foreach ($topics as $topic) {
@@ -72,5 +104,30 @@ class DocumentationTest extends TestCase
         $productResponse->assertSee('901041', false);
         $productResponse->assertSee('201001', false);
         $productResponse->assertSee('Landscape Lighting', false);
+
+        $mcpBackendResponse = $this->actingAs($user)->get('/dashboard/docs/mcp-backend');
+        $mcpBackendResponse->assertOk();
+        $mcpBackendResponse->assertSee('MCP Backend &amp; Admin Copilot', false);
+        $mcpBackendResponse->assertSee('In-Dashboard Admin Copilot', false);
+        $mcpBackendResponse->assertSee('backend_inspect_schema', false);
+        $mcpBackendResponse->assertSee('backend_query_records', false);
+        $mcpBackendResponse->assertSee('backend_update_page_content', false);
+        $mcpBackendResponse->assertSee('backend_mutate_model', false);
+        $mcpBackendResponse->assertSee('backend_airtable_sync_audit', false);
+        $mcpBackendResponse->assertSee('backend_manage_ai_knowledge', false);
+        $mcpBackendResponse->assertSee('backend_chat_sessions_insight', false);
+        $mcpBackendResponse->assertSee('backend_dashboard_analytics', false);
+        $mcpBackendResponse->assertSee('backend_seo_and_geo_manager', false);
+
+        $mcpFrontendResponse = $this->actingAs($user)->get('/dashboard/docs/mcp-frontend');
+        $mcpFrontendResponse->assertOk();
+        $mcpFrontendResponse->assertSee('MCP Frontend &amp; Public Chat Tools', false);
+        $mcpFrontendResponse->assertSee('frontend_list_blade_views', false);
+        $mcpFrontendResponse->assertSee('frontend_read_blade_view', false);
+        $mcpFrontendResponse->assertSee('frontend_list_routes', false);
+        $mcpFrontendResponse->assertSee('frontend_search_assets', false);
+        $mcpFrontendResponse->assertSee('public_search_products', false);
+        $mcpFrontendResponse->assertSee('public_manage_quote_list', false);
+        $mcpFrontendResponse->assertSee('public_submit_quote_enquiry', false);
     }
 }

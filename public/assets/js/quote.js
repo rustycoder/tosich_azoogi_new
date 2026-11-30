@@ -92,16 +92,18 @@
     }
 
     const id = String(product.id || '').trim();
-    const sku = primarySku(product.sku);
+    const db_id = String(product.db_id || '').trim();
+    const sku = primarySku(product.sku || product.code);
     const details = {
       id: id || sku,
+      db_id,
       sku,
       name: String(product.name || '').trim(),
-      image: String(product.image || '').trim() || FALLBACK_IMAGE,
+      image: String(product.image || product.image_url || '').trim() || FALLBACK_IMAGE,
       url: String(product.url || '').trim(),
     };
 
-    [details.id, details.sku].filter(Boolean).forEach((key) => {
+    [details.id, details.db_id, details.sku].filter(Boolean).forEach((key) => {
       detailsByKey[cleanStr(key)] = details;
     });
   }
@@ -115,13 +117,14 @@
 
       const details = {
         id: String(product.id).trim(),
+        db_id: String(product.db_id || '').trim(),
         sku: primarySku(product.sku),
         name: String(product.name || '').trim(),
         image: String(product.image || '').trim() || FALLBACK_IMAGE,
         url: String(product.url || '').trim(),
       };
 
-      [details.id, details.sku].filter(Boolean).forEach((key) => {
+      [details.id, details.db_id, details.sku].filter(Boolean).forEach((key) => {
         next[cleanStr(key)] = details;
       });
     });
@@ -157,7 +160,7 @@
   }
 
   function countItems(items) {
-    return items.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+    return Array.isArray(items) ? items.length : 0;
   }
 
   function isFallbackImage(img) {
@@ -258,7 +261,18 @@
     rememberDetails({ ...next, id });
     const stored = readStored();
     const key = itemKey({ id, sku: next.sku });
-    const existing = stored.find((entry) => itemKey(entry) === key);
+    const candidateKeys = [
+      cleanStr(key),
+      cleanStr(id),
+      cleanStr(next.db_id),
+      cleanStr(primarySku(next.sku || next.code)),
+    ].filter(Boolean);
+
+    const existing = stored.find((entry) => {
+      const entryKey = cleanStr(itemKey(entry));
+      const entryId = cleanStr(entry.id);
+      return candidateKeys.includes(entryKey) || candidateKeys.includes(entryId);
+    });
 
     if (existing) {
       existing.qty = (Number(existing.qty) || 1) + 1;
@@ -598,7 +612,7 @@
       }
 
       const cardBtn = event.target.closest('.add-quote-btn');
-      if (cardBtn) {
+      if (cardBtn && !cardBtn.classList.contains('js-add-quote')) {
         const item = extractFromCard(cardBtn);
         if (!item) {
           return;
@@ -663,6 +677,26 @@
     },
     refresh: function () {
       markAddedButtons(displayItems());
+    },
+    sync: function (entries) {
+      if (!Array.isArray(entries)) {
+        return;
+      }
+      const formatted = entries.map((item) => {
+        rememberDetails({
+          id: item.id || item.sku || item.code || item.name,
+          sku: item.code || item.sku || '',
+          name: item.name || '',
+          image: item.image_url || item.image || FALLBACK_IMAGE,
+          url: item.url || '',
+        });
+        return {
+          id: String(item.id || item.sku || item.code || item.name).trim(),
+          qty: Math.max(1, Number(item.quantity || item.qty) || 1),
+        };
+      });
+      writeItems(formatted);
+      hydrateFromApi();
     },
   };
 
