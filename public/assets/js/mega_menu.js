@@ -8,13 +8,15 @@
     container = document.getElementById('dynamic-mega-menu');
     if (!container) return;
 
-    // Index products by ID for fast lookup
+    // Index products by ID, slug, and name for fast lookup
     productsById = {};
     if (typeof AZOOGI_PRODUCTS !== 'undefined' && AZOOGI_PRODUCTS.products && Array.isArray(AZOOGI_PRODUCTS.products)) {
       AZOOGI_PRODUCTS.products.forEach(p => {
-        if (p && p.id && (!p.status || String(p.status).toLowerCase().trim() === 'publish')) {
-          productsById[p.id] = p;
-        }
+        if (!p || typeof p !== 'object') return;
+        if (p.id) productsById[p.id] = p;
+        if (p.slug) productsById[p.slug] = p;
+        if (p.product_name) productsById[p.product_name] = p;
+        if (p.name) productsById[p.name] = p;
       });
     }
 
@@ -47,8 +49,8 @@
       }
     });
 
-    // 2. Max 2 Sidebars rule or if node is a product_row directly
-    if (columnIndex >= 2 || node.type === 'product_row') {
+    // 2. Max 3 Sidebars rule or if node is a product_row directly
+    if (columnIndex >= 3 || node.type === 'product_row') {
       renderProductsView(node, columnIndex);
       return;
     }
@@ -60,7 +62,7 @@
 
     const subCats = (node.children || []).filter(c => c.type === 'category');
 
-    // If subcategories exist under this parent category, render Level 2 Sidebar
+    // If subcategories exist under this parent category, render Next Level Sidebar
     if (subCats.length > 0) {
       const sidebarCol = document.createElement('div');
       sidebarCol.className = `mega-menu-column mega-sidebar level-${columnIndex + 1}`;
@@ -77,6 +79,7 @@
         `;
 
         const switchAction = () => {
+          if (btn.classList.contains('active')) return;
           sidebarCol.querySelectorAll('.mega-sidebar-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           renderLevel(child, columnIndex + 1);
@@ -99,7 +102,7 @@
         renderLevel(subCats[0], columnIndex + 1);
       }
     } else {
-      // No subcategories exist: skip Level 2 Sidebar and render Main Panel directly
+      // No subcategories exist: skip Next Level Sidebar and render Main Panel directly
       renderProductsView(node, columnIndex);
     }
   }
@@ -114,8 +117,6 @@
         if (typeof vdata === 'string' && productsById[vdata]) {
           vdata = productsById[vdata];
         }
-
-        if (vdata && vdata.status && String(vdata.status).toLowerCase().trim() !== 'publish') return;
 
         cards.push({
           vname: vname,
@@ -147,15 +148,51 @@
     return String(sku).split(',')[0].trim();
   }
 
+  function resolveProductImage(vdata) {
+    const fallback = '/assets/bg_default.png';
+    if (!vdata) return fallback;
+
+    let img = null;
+    if (typeof vdata === 'string') {
+      img = vdata;
+    } else if (typeof vdata === 'object') {
+      if (vdata.cover) {
+        img = vdata.cover;
+      } else if (Array.isArray(vdata.product_images) && vdata.product_images.length > 0) {
+        img = vdata.product_images[0];
+      } else if (vdata.product_images && typeof vdata.product_images === 'string') {
+        img = vdata.product_images;
+      } else if (vdata.image) {
+        img = vdata.image;
+      }
+    }
+
+    if (!img) return fallback;
+
+    if (typeof img === 'object') {
+      img = img.url || (img.thumbnails && img.thumbnails.full && img.thumbnails.full.url) || fallback;
+    }
+
+    if (typeof img !== 'string' || !img.trim()) return fallback;
+    var clean = img.trim();
+
+    if (clean.includes('/products') && (clean.includes('azoogi.com') || clean.includes('tosichcapital.com'))) {
+      try {
+        var parsed = new URL(clean);
+        clean = parsed.pathname + parsed.search;
+      } catch (e) {}
+    }
+
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      return clean;
+    }
+
+    return clean.startsWith('/') ? clean : '/' + clean;
+  }
+
   function createProductCard(cardData) {
     const { vname, vdata } = cardData;
-    const rawImgSrc = (vdata && vdata.product_images && vdata.product_images.length > 0)
-      ? vdata.product_images[0]
-      : '/assets/bg_default.png';
-
-    const imgSrc = getLocalImagePath(rawImgSrc, vdata ? vdata.file_path : '');
-    // const prodCode = primaryProductCode(extractProductCode(vdata));
-    // const prodCodeHtml = prodCode ? `<div class="mega-variant-code">${prodCode}</div>` : '';
+    const imgSrc = resolveProductImage(vdata);
 
     const card = document.createElement('a');
     const pSlug = (vdata && vdata.slug) ? vdata.slug : null;
@@ -290,23 +327,7 @@
   }
 
   function getLocalImagePath(imgUrl, filePath) {
-    const fallback = '/assets/bg_default.png';
-    if (!imgUrl || typeof imgUrl !== 'string') return fallback;
-    if (!imgUrl.startsWith('http')) {
-      return imgUrl.startsWith('/') ? imgUrl : '/' + imgUrl;
-    }
-    const filename = imgUrl.split('/').pop().split('?')[0];
-    if (!filename) return fallback;
-    if (filePath) {
-      const cleanFilePath = decodeURIComponent(filePath);
-      const lastSlash = cleanFilePath.lastIndexOf('/');
-      if (lastSlash !== -1) {
-        const folderPath = cleanFilePath.substring(0, lastSlash);
-        const local = `${folderPath}/${filename}`;
-        return local.startsWith('/') ? local : '/' + local;
-      }
-    }
-    return imgUrl;
+    return resolveProductImage(imgUrl);
   }
   window.getLocalImagePath = getLocalImagePath;
 

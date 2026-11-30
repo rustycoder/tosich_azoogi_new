@@ -77,6 +77,55 @@
         menuButton?.setAttribute('aria-expanded', 'false');
     });
 
+    // Sidebar Accordion & Scroll Position Memory
+    const nav = document.querySelector('.dash-nav');
+    if (nav) {
+        const savedScroll = sessionStorage.getItem('dash_nav_scroll');
+        if (savedScroll !== null) {
+            nav.scrollTop = parseInt(savedScroll, 10);
+        } else {
+            const activeLink = nav.querySelector('a.is-active');
+            if (activeLink) {
+                activeLink.scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        nav.addEventListener('scroll', () => {
+            sessionStorage.setItem('dash_nav_scroll', String(nav.scrollTop));
+        }, { passive: true });
+
+        const groups = nav.querySelectorAll('.dash-nav-group');
+        groups.forEach((group) => {
+            const btn = group.querySelector('.dash-nav-group-btn');
+            const groupKey = group.dataset.navGroup;
+            const hasActiveLink = !!group.querySelector('a.is-active');
+
+            if (hasActiveLink) {
+                group.classList.add('is-open');
+                btn?.classList.add('is-active-group');
+                btn?.setAttribute('aria-expanded', 'true');
+            } else if (groupKey) {
+                const storedState = localStorage.getItem(`dash_nav_group_${groupKey}`);
+                if (storedState === 'closed') {
+                    group.classList.remove('is-open');
+                    btn?.setAttribute('aria-expanded', 'false');
+                } else if (storedState === 'open') {
+                    group.classList.add('is-open');
+                    btn?.setAttribute('aria-expanded', 'true');
+                }
+            }
+
+            btn?.addEventListener('click', () => {
+                const willOpen = !group.classList.contains('is-open');
+                group.classList.toggle('is-open', willOpen);
+                btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                if (groupKey) {
+                    localStorage.setItem(`dash_nav_group_${groupKey}`, willOpen ? 'open' : 'closed');
+                }
+            });
+        });
+    }
+
     document.querySelectorAll('[data-dash-toggle]').forEach((button) => {
         button.addEventListener('click', async () => {
             if (button.disabled) {
@@ -112,6 +161,47 @@
                 toast('Could not update. Try again.', 'error');
             } finally {
                 button.disabled = false;
+            }
+        });
+    });
+
+    document.querySelectorAll('input[data-dash-toggle-switch]').forEach((checkbox) => {
+        checkbox.addEventListener('change', async () => {
+            if (checkbox.disabled) {
+                return;
+            }
+
+            checkbox.disabled = true;
+            const container = checkbox.closest('.dash-switch-label');
+            const statusLabel = container?.querySelector('.dash-switch-status');
+
+            try {
+                const response = await fetch(checkbox.dataset.dashToggleSwitch, {
+                    method: 'PATCH',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                });
+
+                if (!response.ok) {
+                    throw new Error('toggle-failed');
+                }
+
+                const data = await response.json();
+                checkbox.checked = data.on;
+                if (statusLabel) {
+                    statusLabel.textContent = data.label;
+                    statusLabel.classList.toggle('is-active', data.on);
+                    statusLabel.classList.toggle('is-inactive', !data.on);
+                }
+                toast(data.message);
+            } catch {
+                checkbox.checked = !checkbox.checked;
+                toast('Could not update status. Try again.', 'error');
+            } finally {
+                checkbox.disabled = false;
             }
         });
     });
@@ -164,6 +254,12 @@
 
                 const data = await response.json();
                 startOrder = order;
+                sortBody.querySelectorAll('[data-id]').forEach((row, idx) => {
+                    const badge = row.querySelector('.dash-order-badge');
+                    if (badge) {
+                        badge.textContent = '#' + (idx + 1);
+                    }
+                });
                 toast(data.message || 'Featured order updated.');
             } catch {
                 toast('Could not update order. Try again.', 'error');
@@ -743,6 +839,11 @@
                                 etaText.textContent = '0s';
                                 closeBtn.style.display = 'inline-block';
                                 toast('Product sync completed successfully!');
+                                if (window.location.pathname.includes('/dashboard/sync')) {
+                                    setTimeout(() => {
+                                        window.location.reload();
+                                    }, 1600);
+                                }
                             } else if (data.status === 'failed') {
                                 clearInterval(elapsedInterval);
                                 statusText.textContent = 'Failed';
@@ -879,14 +980,51 @@
 
     document.querySelectorAll('form.dash-form').forEach((form) => {
         form.addEventListener('click', (event) => {
-            const trigger = event.target.closest('[data-remove-gallery]');
-
-            if (!trigger || !form.contains(trigger)) {
+            const removeTrigger = event.target.closest('[data-remove-gallery]');
+            if (removeTrigger && form.contains(removeTrigger)) {
+                event.preventDefault();
+                removeTrigger.closest('[data-gallery-item]')?.remove();
                 return;
             }
 
-            event.preventDefault();
-            trigger.closest('[data-gallery-item]')?.remove();
+            const editTrigger = event.target.closest('[data-toggle-alt-edit]');
+            if (editTrigger && form.contains(editTrigger)) {
+                event.preventDefault();
+                const card = editTrigger.closest('[data-gallery-item]');
+                const editRow = card?.querySelector('[data-gallery-alt-edit]');
+                const input = editRow?.querySelector('input');
+                if (editRow) {
+                    const isHidden = editRow.hidden;
+                    editRow.hidden = !isHidden;
+                    editTrigger.classList.toggle('is-active', !editRow.hidden);
+                    if (!editRow.hidden && input) {
+                        input.focus();
+                    }
+                }
+            }
+        });
+
+        form.addEventListener('input', (event) => {
+            const galleryInput = event.target.closest('[data-gallery-alt-edit] input');
+            if (galleryInput && form.contains(galleryInput)) {
+                const card = galleryInput.closest('[data-gallery-item]');
+                const valDisplay = card?.querySelector('[data-gallery-alt-val]');
+                if (valDisplay) {
+                    const text = galleryInput.value.trim();
+                    const defaultAlt = valDisplay.dataset.defaultAlt || 'photo';
+                    valDisplay.textContent = text !== '' ? text : `Auto (${defaultAlt})`;
+                }
+                return;
+            }
+
+            if (event.target.id === 'cover_alt' && form.contains(event.target)) {
+                const valDisplay = form.querySelector('[data-cover-alt-val]');
+                if (valDisplay) {
+                    const text = event.target.value.trim();
+                    const defaultAlt = valDisplay.dataset.defaultAlt || 'Project';
+                    valDisplay.textContent = text !== '' ? text : `Auto (${defaultAlt})`;
+                }
+            }
         });
 
         const fileInputs = [...form.querySelectorAll('input[type="file"]')];
@@ -981,5 +1119,389 @@
             xhr.send(new FormData(form));
         });
     });
+
+    // Live Word & Character Counters
+    const initLiveCounters = (container = document) => {
+        container.querySelectorAll('[data-counter]').forEach((el) => {
+            if (el.dataset.counterInitialized) {
+                return;
+            }
+            el.dataset.counterInitialized = 'true';
+
+            const type = el.dataset.counter || 'chars';
+            const min = parseInt(el.dataset.min || '0', 10);
+            const max = parseInt(el.dataset.max || '0', 10);
+            const hasRec = min > 0 || max > 0;
+
+            const counter = document.createElement('div');
+            counter.className = 'dash-field-counter';
+            el.insertAdjacentElement('afterend', counter);
+
+            const updateCount = (text) => {
+                text = text || '';
+                const charCount = text.length;
+                const trimmed = text.trim();
+                const wordCount = trimmed ? trimmed.split(/\s+/).length : 0;
+
+                const current = type === 'words' ? wordCount : charCount;
+                const unit = type === 'words' ? 'words' : 'chars';
+
+                let statusClass = '';
+                let statusText = '';
+
+                if (hasRec) {
+                    if (current === 0) {
+                        statusText = min > 0 ? `0 / ${max} ${unit} (${min}–${max} recommended)` : `0 / ${max} ${unit}`;
+                    } else if (min > 0 && current < min) {
+                        statusClass = 'is-under';
+                        statusText = `${current} / ${max} ${unit} • ${min - current} more for optimal`;
+                    } else if (current >= min && (max === 0 || current <= max)) {
+                        statusClass = 'is-optimal';
+                        statusText = `${current} / ${max} ${unit} • Optimal`;
+                    } else if (max > 0 && current > max) {
+                        statusClass = 'is-overflow';
+                        statusText = `${current} / ${max} ${unit} • +${current - max} over limit`;
+                    } else {
+                        statusText = `${current} ${unit}`;
+                    }
+                } else {
+                    statusText = `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
+                }
+
+                counter.className = `dash-field-counter ${statusClass}`.trim();
+                const leftLabel = `${charCount} ${charCount === 1 ? 'char' : 'chars'}`;
+                counter.innerHTML = `<span class="dash-counter-count">${leftLabel}</span><span class="dash-counter-status">${statusText}</span>`;
+            };
+
+            el.addEventListener('input', () => updateCount(el.value));
+            el.addEventListener('change', () => updateCount(el.value));
+            updateCount(el.value);
+
+            if (window.CKEDITOR && el.id && window.CKEDITOR.instances[el.id]) {
+                const editor = window.CKEDITOR.instances[el.id];
+                editor.on('change', () => {
+                    const html = editor.getData();
+                    const tmp = document.createElement('div');
+                    tmp.innerHTML = html;
+                    updateCount(tmp.textContent || tmp.innerText || '');
+                });
+            }
+        });
+    };
+
+    // Image & Video Dropzone with Live Previews & Metadata Badges
+    const formatBytes = (bytes, decimals = 1) => {
+        if (!bytes || bytes === 0) return '0 B';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    };
+
+    const formatAspectRatio = (width, height) => {
+        if (!width || !height) return '';
+        const ratio = width / height;
+        if (Math.abs(ratio - 16 / 9) < 0.03) return '16:9';
+        if (Math.abs(ratio - 4 / 3) < 0.03) return '4:3';
+        if (Math.abs(ratio - 3 / 2) < 0.03) return '3:2';
+        if (Math.abs(ratio - 1 / 1) < 0.02) return '1:1';
+        if (Math.abs(ratio - 21 / 9) < 0.03) return '21:9';
+        if (Math.abs(ratio - 9 / 16) < 0.03) return '9:16';
+
+        const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+        const d = gcd(width, height);
+        const rW = width / d;
+        const rH = height / d;
+        if (rW <= 20 && rH <= 20) {
+            return `${rW}:${rH}`;
+        }
+        return `${ratio.toFixed(2)}:1`;
+    };
+
+    const getFileFormatBadge = (file) => {
+        if (file.type) {
+            const parts = file.type.split('/');
+            if (parts[1]) return parts[1].replace('+xml', '').toUpperCase();
+        }
+        const nameParts = file.name.split('.');
+        return nameParts.length > 1 ? nameParts.pop().toUpperCase() : 'FILE';
+    };
+    const formatDuration = (seconds) => {
+        if (!seconds || isNaN(seconds)) return '';
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    };
+
+    const initMediaDropzones = (container = document) => {
+        // Auto-measure any existing preview cards on page (Images & Videos)
+        container.querySelectorAll('.dash-preview-card:not([data-measured])').forEach((card) => {
+            card.setAttribute('data-measured', 'true');
+            const img = card.querySelector('img.dash-preview-thumb');
+            const video = card.querySelector('video.dash-preview-thumb');
+            const badges = card.querySelector('.dash-preview-badges');
+
+            if (img && badges && !badges.querySelector('.is-dimensions')) {
+                const measureImg = new Image();
+                measureImg.onload = () => {
+                    const w = measureImg.naturalWidth;
+                    const h = measureImg.naturalHeight;
+                    if (w && h) {
+                        const dimBadge = document.createElement('span');
+                        dimBadge.className = 'dash-preview-badge is-dimensions';
+                        dimBadge.textContent = `${w} × ${h} px`;
+                        badges.appendChild(dimBadge);
+
+                        const ratio = formatAspectRatio(w, h);
+                        if (ratio && !badges.querySelector('.is-ratio')) {
+                            const ratioBadge = document.createElement('span');
+                            ratioBadge.className = 'dash-preview-badge is-ratio';
+                            ratioBadge.textContent = ratio;
+                            badges.appendChild(ratioBadge);
+                        }
+                    }
+                };
+                measureImg.src = img.src;
+            }
+
+            if (video && badges) {
+                const applyVideoMeta = () => {
+                    const w = video.videoWidth;
+                    const h = video.videoHeight;
+                    if (w && h && !badges.querySelector('.is-dimensions')) {
+                        const dimBadge = document.createElement('span');
+                        dimBadge.className = 'dash-preview-badge is-dimensions';
+                        dimBadge.textContent = `${w} × ${h} px`;
+                        badges.appendChild(dimBadge);
+
+                        const ratio = formatAspectRatio(w, h);
+                        if (ratio && !badges.querySelector('.is-ratio')) {
+                            const ratioBadge = document.createElement('span');
+                            ratioBadge.className = 'dash-preview-badge is-ratio';
+                            ratioBadge.textContent = ratio;
+                            badges.appendChild(ratioBadge);
+                        }
+                    }
+                    if (video.duration && !badges.querySelector('.is-duration')) {
+                        const durBadge = document.createElement('span');
+                        durBadge.className = 'dash-preview-badge is-duration';
+                        durBadge.textContent = formatDuration(video.duration);
+                        badges.appendChild(durBadge);
+                    }
+                };
+                if (video.readyState >= 1) {
+                    applyVideoMeta();
+                } else {
+                    video.addEventListener('loadedmetadata', applyVideoMeta, { once: true });
+                }
+            }
+        });
+
+        container.querySelectorAll('[data-image-dropzone], [data-media-dropzone], [data-video-dropzone]').forEach((zone) => {
+            if (zone.dataset.dropzoneInitialized) return;
+            zone.dataset.dropzoneInitialized = 'true';
+
+            const input = zone.querySelector('input[type="file"]');
+            const prompt = zone.querySelector('.dash-dropzone-box');
+            const previews = zone.querySelector('.dash-dropzone-previews');
+            const isMultiple = input && input.hasAttribute('multiple');
+
+            if (!input || !previews) return;
+
+            ['dragenter', 'dragover'].forEach((eventName) => {
+                zone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    zone.classList.add('is-dragover');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach((eventName) => {
+                zone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    zone.classList.remove('is-dragover');
+                });
+            });
+
+            zone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                if (dt && dt.files && dt.files.length) {
+                    input.files = dt.files;
+                    renderPreviews();
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+
+            const renderPreviews = () => {
+                previews.innerHTML = '';
+                const files = Array.from(input.files || []);
+
+                if (files.length === 0) {
+                    previews.hidden = true;
+                    if (prompt) prompt.style.display = '';
+                    return;
+                }
+
+                previews.hidden = false;
+                if (!isMultiple && prompt) {
+                    prompt.style.display = 'none';
+                }
+
+                files.forEach((file, index) => {
+                    const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov|ogg)$/i.test(file.name);
+                    const card = document.createElement('div');
+                    card.className = 'dash-preview-card';
+
+                    const thumbWrap = document.createElement('div');
+                    thumbWrap.className = 'dash-preview-thumb-wrap';
+
+                    const objectUrl = URL.createObjectURL(file);
+                    let mediaEl;
+
+                    if (isVideo) {
+                        mediaEl = document.createElement('video');
+                        mediaEl.className = 'dash-preview-thumb';
+                        mediaEl.muted = true;
+                        mediaEl.playsInline = true;
+                        mediaEl.preload = 'metadata';
+                        mediaEl.src = objectUrl;
+                    } else {
+                        mediaEl = document.createElement('img');
+                        mediaEl.className = 'dash-preview-thumb';
+                        mediaEl.alt = file.name;
+                        mediaEl.src = objectUrl;
+                    }
+                    thumbWrap.appendChild(mediaEl);
+
+                    const info = document.createElement('div');
+                    info.className = 'dash-preview-info';
+
+                    const filename = document.createElement('div');
+                    filename.className = 'dash-preview-filename';
+                    filename.textContent = file.name;
+                    filename.title = file.name;
+
+                    const badges = document.createElement('div');
+                    badges.className = 'dash-preview-badges';
+
+                    const formatBadge = document.createElement('span');
+                    formatBadge.className = 'dash-preview-badge is-format';
+                    formatBadge.textContent = getFileFormatBadge(file);
+
+                    const sizeBadge = document.createElement('span');
+                    sizeBadge.className = 'dash-preview-badge';
+                    sizeBadge.textContent = formatBytes(file.size);
+
+                    const dimBadge = document.createElement('span');
+                    dimBadge.className = 'dash-preview-badge is-dimensions';
+                    dimBadge.textContent = 'Measuring...';
+
+                    const ratioBadge = document.createElement('span');
+                    ratioBadge.className = 'dash-preview-badge is-ratio';
+                    ratioBadge.style.display = 'none';
+
+                    badges.appendChild(formatBadge);
+                    badges.appendChild(sizeBadge);
+                    badges.appendChild(dimBadge);
+                    badges.appendChild(ratioBadge);
+
+                    if (isVideo) {
+                        const durBadge = document.createElement('span');
+                        durBadge.className = 'dash-preview-badge is-duration';
+                        durBadge.style.display = 'none';
+                        badges.appendChild(durBadge);
+
+                        mediaEl.addEventListener('loadedmetadata', () => {
+                            const w = mediaEl.videoWidth;
+                            const h = mediaEl.videoHeight;
+                            if (w && h) {
+                                dimBadge.textContent = `${w} × ${h} px`;
+                                const ratio = formatAspectRatio(w, h);
+                                if (ratio) {
+                                    ratioBadge.textContent = ratio;
+                                    ratioBadge.style.display = 'inline-flex';
+                                }
+                            } else {
+                                dimBadge.textContent = 'Video file';
+                            }
+                            if (mediaEl.duration) {
+                                durBadge.textContent = formatDuration(mediaEl.duration);
+                                durBadge.style.display = 'inline-flex';
+                            }
+                        });
+                    } else {
+                        const measureImg = new Image();
+                        measureImg.onload = () => {
+                            const w = measureImg.naturalWidth;
+                            const h = measureImg.naturalHeight;
+                            dimBadge.textContent = `${w} × ${h} px`;
+                            const ratio = formatAspectRatio(w, h);
+                            if (ratio) {
+                                ratioBadge.textContent = ratio;
+                                ratioBadge.style.display = 'inline-flex';
+                            }
+                        };
+                        measureImg.src = objectUrl;
+                    }
+
+                    info.appendChild(filename);
+                    info.appendChild(badges);
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'dash-preview-remove';
+                    removeBtn.title = 'Remove file';
+                    removeBtn.setAttribute('aria-label', 'Remove file');
+                    removeBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
+
+                    removeBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        URL.revokeObjectURL(objectUrl);
+
+                        if (isMultiple) {
+                            const dt = new DataTransfer();
+                            Array.from(input.files).forEach((f, i) => {
+                                if (i !== index) dt.items.add(f);
+                            });
+                            input.files = dt.files;
+                            renderPreviews();
+                        } else {
+                            input.value = '';
+                            renderPreviews();
+                        }
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+
+                    card.appendChild(thumbWrap);
+                    card.appendChild(info);
+                    card.appendChild(removeBtn);
+                    previews.appendChild(card);
+                });
+            };
+
+            input.addEventListener('change', renderPreviews);
+        });
+    };
+
+    const initImageDropzones = initMediaDropzones;
+    window.initLiveCounters = initLiveCounters;
+    window.initImageDropzones = initMediaDropzones;
+    window.initMediaDropzones = initMediaDropzones;
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+            initLiveCounters();
+            initMediaDropzones();
+        });
+    } else {
+        initLiveCounters();
+        initMediaDropzones();
+    }
 })();
+
+
+
 

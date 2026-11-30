@@ -1,25 +1,21 @@
 @extends('layouts.site')
 
-@section('title')
-  Products — Azoogi LED Lighting
-@endsection
-
-@section('description')
-  Browse the full Azoogi LED lighting catalogue. COB Strips, SMD Strips, Neon, Outdoor Lights, Aluminium Profiles, LED
-  Drivers and more.
-@endsection
+@if ($showCatalog)
+  @section('title', $selectedCategory.' — Azoogi LED Lighting')
+  @section('description', $categoryMetaDescription)
+  @section('canonical', url('/products').'?category='.urlencode($selectedCategory))
+@else
+  @section('title', $page->title)
+  @section('description', $page->meta_description)
+@endif
 
 @section('bodyClass')
   products-page {{ $showCatalog ? 'is-catalog' : 'is-gallery' }}
 @endsection
 
-@section('bodyAttributes')
-  style="padding-top: 120px;"
-@endsection
-
 @section('chrome', 'full')
 
-@section('topbarClass', 'solid')
+@section('topbarClass', '')
 @section('logo', 'logo_white.png')
 
 @push('styles')
@@ -27,38 +23,6 @@
   @if ($showCatalog)
     @verbatim
       <style>
-        .header-bg {
-          background-color: #333;
-          height: 400px;
-          background: url("/assets/hero02.jpg") no-repeat top left;
-          background-size: cover;
-          position: relative;
-        }
-
-
-        /* ===========================================================
-                                                                       BREADCRUMB STRIP
-                                                                    =========================================================== */
-        .page-head {
-          padding: 12px 0 16px;
-          border-bottom: 1px solid var(--line);
-          margin-bottom: 0;
-        }
-
-        .crumb {
-          font-size: var(--fs-kicker);
-          color: var(--muted);
-        }
-
-        .crumb a:hover {
-          color: var(--accent);
-        }
-
-        .crumb span {
-          margin: 0 6px;
-          opacity: .5;
-        }
-
         /* ===========================================================
                                                                        TWO-COLUMN LAYOUT: narrow sidebar | product grid
                                                                     =========================================================== */
@@ -201,6 +165,7 @@
           line-height: 1.3;
           word-break: break-word;
           cursor: pointer;
+          color: var(--ink);
         }
 
         .cat-label-text.active,
@@ -237,7 +202,7 @@
           max-height: 2000px;
           margin-left: 6px;
           padding-left: 8px;
-          border-left: 1px solid rgba(255, 255, 255, 0.1);
+          border-left: 1px solid var(--line);
         }
 
         .sub-list li a,
@@ -341,7 +306,7 @@
           gap: 14px;
           margin-bottom: 10px;
           flex-wrap: wrap;
-          border-bottom: 1px solid #CCC;
+          border-bottom: 1px solid var(--line);
           padding-bottom: 10px;
         }
 
@@ -578,6 +543,12 @@
           min-width: 0;
         }
 
+        a.prod-card {
+          display: block;
+          color: inherit;
+          text-decoration: none;
+        }
+
         .prod-card:hover {
           border-color: var(--accent);
         }
@@ -771,16 +742,6 @@
           padding: 0 4px;
         }
 
-        @media (max-width: 1024px) {
-          body.products-page {
-            padding-top: 72px !important;
-          }
-
-          .breadcrumbs {
-            margin: 8px 0 12px;
-          }
-        }
-
         .pg-btn {
           width: 36px;
           height: 36px;
@@ -809,18 +770,40 @@
 @endpush
 
 @section('content')
-  <div class="wrap">
-    <div class="breadcrumbs" id="breadcrumbs">
-      <a href="/">Home</a>
-      <span>/</span>
-      @if ($showCatalog)
-        <a href="{{ route('products') }}">Products</a>
-        <span>/</span>{{ $selectedCategory }}
+<main class="prod-main">
+  <section class="prod-hero" {!! cms_section_attr('hero') !!}>
+    <div class="prod-hero-media" aria-hidden="true">
+      @if (filled($meta->get('hero.video')))
+        <video class="prod-hero-video" autoplay muted loop playsinline preload="auto" poster="{{ media_url($meta->get('hero.poster', 0, '/assets/hero02.jpg')) }}">
+          <source src="{{ media_url($meta->get('hero.video')) }}" type="{{ video_mime_type($meta->get('hero.video')) }}">
+        </video>
+      @elseif (filled($meta->get('hero.poster')))
+        <img src="{{ media_url($meta->get('hero.poster', 0, '/assets/hero02.jpg')) }}" alt="{{ $page->title }}" loading="eager">
       @else
-        Products
+        <img src="{{ media_url('/assets/hero02.jpg') }}" alt="{{ $page->title }}" loading="eager">
       @endif
     </div>
+    <div class="prod-hero-copy">
+      <h1{!! cms_style($meta, 'hero.title') !!} id="prodHeroTitle">
+        @if ($showCatalog && filled($selectedParentCategory['title'] ?? $selectedCategory))
+          {!! accent_html($selectedParentCategory['title'] ?? $selectedCategory) !!}
+        @else
+          {!! accent_html($meta->get('hero.title', 0, 'Our {Range}')) !!}
+        @endif
+      </h1>
+      <p class="prod-hero-lead"{!! cms_style($meta, 'hero.lead') !!} id="prodHeroLead">
+        @if ($showCatalog && filled($selectedParentCategory['body'] ?? null))
+          {!! accent_html($selectedParentCategory['body']) !!}
+        @elseif ($showCatalog)
+          Explore our comprehensive range of commercial, architectural and smart LED lighting solutions.
+        @else
+          {!! accent_html($meta->get('hero.lead', 0, 'Explore the full Azoogi lighting catalogue. COB Strips, SMD Strips, Neon, Outdoor Lights, Aluminium Profiles, LED Drivers and more.')) !!}
+        @endif
+      </p>
+    </div>
+  </section>
 
+  <div class="wrap">
     @if ($showCatalog)
       <div class="prod-layout">
         <!-- ===== Sidebar ===== -->
@@ -853,7 +836,7 @@
 
 
           <div class="prod-toolbar">
-            <div class="result-count"><strong id="resultCount">0</strong> products found</div>
+            <div class="result-count"><strong id="resultCount">{{ $categoryProducts->count() }}</strong> products found</div>
             <div class="toolbar-right">
               <input type="text" id="prodSearchInput" class="prod-search-input" placeholder="Search products...">
               <button type="button" class="prod-mobile-filter-btn" id="prodFilterOpen">Filters</button>
@@ -868,17 +851,24 @@
 
           <div class="active-tags" id="activeTags"></div>
 
-          <div class="prod-grid" id="productGrid"></div>
+          <div class="prod-grid" id="productGrid">
+            @foreach ($categoryProducts as $categoryProduct)
+              <a class="prod-card" href="{{ $categoryProduct->publicPath() }}">
+                <div class="prod-card-img">
+                  <img src="{{ $categoryProduct->storefrontImageUrl() ?: '/assets/bg_default.png' }}" alt="{{ $categoryProduct->product_name }}" class="prod-swatch" loading="lazy">
+                </div>
+                <div class="prod-card-title">
+                  <div class="prod-card-title-text"><span class="cat-label">{{ $categoryProduct->category }}</span>{{ $categoryProduct->product_name }}</div>
+                </div>
+              </a>
+            @endforeach
+          </div>
 
           <div class="pagination" id="paginationContainer"></div>
         </main>
       </div>
     @else
       <section class="prod-gallery">
-        <div class="prod-gallery-head">
-          <h1 class="h2">Our Range</h1>
-          <p class="prod-gallery-lead">Explore the full Azoogi lighting catalogue.</p>
-        </div>
         <div class="prod-gallery-grid">
           @forelse ($rangeItems as $item)
             <a class="prod-gallery-card" href="{{ $item['href'] ?? '#' }}">
@@ -897,17 +887,51 @@
       </section>
     @endif
   </div>
+</main>
 @endsection
+
+@push('scripts')
+  @verbatim
+    <script>
+      const topbar = document.getElementById('topbar');
+      let lastScrolled = null;
+
+      const onScroll = () => {
+        const isScrolled = window.scrollY > 40;
+        if (isScrolled !== lastScrolled) {
+          topbar?.classList.toggle('solid', isScrolled);
+          lastScrolled = isScrolled;
+          if (typeof updateLogos === 'function') updateLogos();
+        }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.reveal, .prod-hero').forEach(el => io.observe(el));
+    </script>
+  @endverbatim
+@endpush
 
 @if ($showCatalog)
   @push('scripts')
+    <script>
+      window.AZOOGI_PRODUCTS = @json($productCatalog ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+      const PARENT_CATEGORIES = @json(collect($rangeItems)->mapWithKeys(fn($item) => [$item['title'] => ['title' => $item['title'], 'description' => $item['body'] ?? '']]));
+      const DEFAULT_HERO_TITLE = @json($meta->get('hero.title', 0, 'Our {Range}'));
+      const DEFAULT_CATALOG_LEAD = "Explore our comprehensive range of commercial, architectural and smart LED lighting solutions.";
+    </script>
     @verbatim
       <script>
         /* ===== PRODUCTS PAGE INTERACTION & CATALOG ===== */
         (function () {
-          // Force topbar solid immediately
-          var tb = document.getElementById('topbar');
-          if (tb) tb.classList.add('solid');
 
           // Mobile sidebar filter drawer
           var sidebar = document.getElementById('prodSidebar');
@@ -988,28 +1012,24 @@
 
         function getLocalImg(imgUrl, filePath) {
           if (typeof window.getLocalImagePath === 'function') {
-            var pathFromWin = window.getLocalImagePath(imgUrl, filePath);
-            if (pathFromWin && !pathFromWin.startsWith('/') && !pathFromWin.startsWith('http')) {
-              return '/' + pathFromWin;
-            }
-            return pathFromWin;
+            return window.getLocalImagePath(imgUrl, filePath);
           }
-          if (!imgUrl || typeof imgUrl !== 'string' || !imgUrl.trim()) return '/assets/bg_default.png';
+          if (!imgUrl) return '/assets/bg_default.png';
+          if (typeof imgUrl === 'object') {
+            imgUrl = imgUrl.url || (imgUrl.thumbnails && imgUrl.thumbnails.full && imgUrl.thumbnails.full.url) || '/assets/bg_default.png';
+          }
+          if (typeof imgUrl !== 'string' || !imgUrl.trim()) return '/assets/bg_default.png';
           var clean = imgUrl.trim();
-          if (!clean.startsWith('http')) {
-            return clean.startsWith('/') ? clean : '/' + clean;
+          if (clean.includes('/products') && (clean.includes('azoogi.com') || clean.includes('tosichcapital.com'))) {
+            try {
+              var parsed = new URL(clean);
+              clean = parsed.pathname + parsed.search;
+            } catch (e) {}
           }
-          var filename = clean.split('/').pop().split('?')[0];
-          if (!filename) return '/assets/bg_default.png';
-          if (filePath) {
-            var cleanFilePath = decodeURIComponent(filePath);
-            var lastSlash = cleanFilePath.lastIndexOf('/');
-            if (lastSlash !== -1) {
-              var res = cleanFilePath.substring(0, lastSlash) + '/' + filename;
-              return res.startsWith('/') ? res : '/' + res;
-            }
+          if (clean.startsWith('http://') || clean.startsWith('https://')) {
+            return clean;
           }
-          return clean;
+          return clean.startsWith('/') ? clean : '/' + clean;
         }
 
         function extractSpecsFromFeatures(features) {
@@ -1080,9 +1100,6 @@
             vData = rawProductsById[vData];
           }
           if (!vData || typeof vData !== 'object') vData = {};
-
-          // Only show products with status 'publish'
-          if (vData.status && String(vData.status).toLowerCase().trim() !== 'publish') return;
 
           var itemKey = vData.id ? vData.id : vName;
           if (!vName) return;
@@ -1253,6 +1270,68 @@
           return false;
         }
 
+        function formatAccent(text) {
+          if (!text) return '';
+          return String(text).replace(/\{([^}]+)\}/g, '<span class="accent">$1</span>');
+        }
+
+        function treeHasCategory(children, catName) {
+          if (!children || !Array.isArray(children)) return false;
+          var lower = String(catName).trim().toLowerCase();
+          for (var i = 0; i < children.length; i++) {
+            var c = children[i];
+            if (!c) continue;
+            if (c.type === 'category' && c.name && c.name.trim().toLowerCase() === lower) {
+              return true;
+            }
+            if (c.children && treeHasCategory(c.children, catName)) {
+              return true;
+            }
+          }
+          return false;
+        }
+
+        function findRootParentCategory(catName) {
+          if (!catName) return null;
+          var lower = String(catName).trim().toLowerCase();
+          if (typeof AZOOGI_PRODUCTS !== 'undefined' && AZOOGI_PRODUCTS.tree) {
+            for (var i = 0; i < AZOOGI_PRODUCTS.tree.length; i++) {
+              var root = AZOOGI_PRODUCTS.tree[i];
+              if (!root || root.type !== 'category') continue;
+              if (root.name && root.name.trim().toLowerCase() === lower) {
+                return root.name;
+              }
+              if (treeHasCategory(root.children, catName)) {
+                return root.name;
+              }
+            }
+          }
+          return catName;
+        }
+
+        function updateHeroBanner() {
+          var heroTitleEl = document.getElementById('prodHeroTitle');
+          var heroLeadEl = document.getElementById('prodHeroLead');
+          if (!heroTitleEl || !heroLeadEl) return;
+
+          var selectedCat = activeFilters.categories.length > 0 ? activeFilters.categories[0] : null;
+
+          if (selectedCat) {
+            var parentName = findRootParentCategory(selectedCat) || selectedCat;
+            var parentData = (typeof PARENT_CATEGORIES !== 'undefined' && PARENT_CATEGORIES[parentName]) ? PARENT_CATEGORIES[parentName] : null;
+            var titleText = parentName;
+            var leadText = (parentData && parentData.description) ? parentData.description : (typeof DEFAULT_CATALOG_LEAD !== 'undefined' ? DEFAULT_CATALOG_LEAD : '');
+
+            heroTitleEl.innerHTML = formatAccent(titleText);
+            heroLeadEl.innerHTML = formatAccent(leadText);
+          } else {
+            var defaultTitle = typeof DEFAULT_HERO_TITLE !== 'undefined' ? DEFAULT_HERO_TITLE : 'Our {Range}';
+            var defaultLead = typeof DEFAULT_CATALOG_LEAD !== 'undefined' ? DEFAULT_CATALOG_LEAD : '';
+            heroTitleEl.innerHTML = formatAccent(defaultTitle);
+            heroLeadEl.innerHTML = formatAccent(defaultLead);
+          }
+        }
+
         function toggleCategoryFilter(categoryName) {
           if (activeFilters.categories.length === 1 && activeFilters.categories[0] === categoryName) {
             activeFilters.categories = []; // Deselect if clicking active category
@@ -1261,6 +1340,7 @@
           }
           updateActiveCategoryClasses();
           renderFilterAccordion();
+          updateHeroBanner();
           updateActiveTags();
         }
 
@@ -1466,6 +1546,7 @@
             activeFilters.categories = activeFilters.categories.filter(function (x) { return x !== val; });
             updateActiveCategoryClasses();
             renderFilterAccordion();
+            updateHeroBanner();
           } else if (type === 'spec') {
             activeFilters.specs[group] = activeFilters.specs[group].filter(function (x) { return x !== val; });
             if (activeFilters.specs[group].length === 0) delete activeFilters.specs[group];
@@ -1484,6 +1565,7 @@
           activeFilters.specs = {};
           updateActiveCategoryClasses();
           renderFilterAccordion();
+          updateHeroBanner();
           updateActiveTags();
         }
 
@@ -1513,36 +1595,123 @@
           renderGrid();
         }
 
+        function normalizeSearchTokens(query) {
+          var stemMap = {
+            strips: 'strip',
+            profiles: 'profile',
+            extrusions: 'extrusion',
+            downlights: 'downlight',
+            drivers: 'driver',
+            connectors: 'connector',
+            accessories: 'accessory',
+            lights: 'light',
+            floodlights: 'floodlight',
+            spikes: 'spike'
+          };
+          return query.split(/\s+/).map(function (w) {
+            var clean = w.replace(/^[^\w]+|[^\w]+$/g, '');
+            return stemMap[clean] || clean;
+          }).filter(Boolean);
+        }
+
+        function tokenMatchesText(token, text) {
+          if (!token || !text) return false;
+          if (token.length <= 3 && /^[a-z]+$/.test(token)) {
+            var re = new RegExp('(?:^|[^a-z])' + token + '(?:$|[^a-z])');
+            return re.test(text);
+          }
+          return text.indexOf(token) !== -1;
+        }
+
+        function scoreProductSearch(p, searchLower, tokens) {
+          var nameLower = String(p.name || '').toLowerCase();
+          var modelLower = String(p.modelName || '').toLowerCase();
+          var catLower = String(p.cat || '').toLowerCase();
+          var subLower = String(p.sub || '').toLowerCase();
+          var catPathLower = Array.isArray(p.category_path) ? p.category_path.join(' ').toLowerCase() : '';
+          var skuLower = String(p.sku || '').toLowerCase();
+
+          var specParts = [];
+          if (p.specs) {
+            for (var skey in p.specs) {
+              if (!p.specs.hasOwnProperty(skey)) continue;
+              var sval = p.specs[skey];
+              var valStr = Array.isArray(sval)
+                ? sval.map(function (item) { return (typeof item === 'object' && item !== null && item.value !== undefined) ? item.value : item; }).join(' ')
+                : ((typeof sval === 'object' && sval !== null && sval.value !== undefined) ? sval.value : String(sval));
+              specParts.push(valStr);
+            }
+          }
+          var specsLower = specParts.join(' ').toLowerCase();
+          var primaryText = [nameLower, modelLower, catLower, subLower, catPathLower].join(' ');
+          var combinedText = primaryText + ' ' + skuLower + ' ' + specsLower;
+
+          for (var i = 0; i < tokens.length; i++) {
+            if (!tokenMatchesText(tokens[i], combinedText)) {
+              return null;
+            }
+          }
+
+          var score = 0;
+          if (nameLower.indexOf(searchLower) !== -1 || modelLower.indexOf(searchLower) !== -1) {
+            score += 100;
+          } else if (primaryText.indexOf(searchLower) !== -1) {
+            score += 60;
+          }
+
+          var allInPrimary = tokens.every(function (t) { return tokenMatchesText(t, primaryText); });
+          if (allInPrimary) {
+            score += 50;
+          }
+
+          tokens.forEach(function (t) {
+            if (tokenMatchesText(t, nameLower) || tokenMatchesText(t, modelLower)) score += 20;
+            if (tokenMatchesText(t, catLower) || tokenMatchesText(t, subLower) || tokenMatchesText(t, catPathLower)) score += 15;
+            if (tokenMatchesText(t, skuLower)) score += 15;
+            if (tokenMatchesText(t, specsLower)) score += 5;
+          });
+
+          var wantsAccessory = tokens.some(function (t) {
+            return ['accessory', 'connector', 'joiner', 'coupler', 'clip', 'cap', 'bracket'].indexOf(t) !== -1;
+          });
+          var wantsProfile = tokens.some(function (t) {
+            return t === 'profile' || t === 'extrusion';
+          });
+
+          var isAccessory = catLower.indexOf('accessor') !== -1 || subLower.indexOf('accessor') !== -1 ||
+            nameLower.indexOf('connector') !== -1 || nameLower.indexOf('joiner') !== -1 ||
+            nameLower.indexOf('coupler') !== -1 || nameLower.indexOf('end cap') !== -1 ||
+            nameLower.indexOf('clip') !== -1 || nameLower.indexOf('mounting set') !== -1 ||
+            nameLower.indexOf('splicing kit') !== -1;
+
+          var isProfile = !isAccessory && (
+            catLower.indexOf('profile') !== -1 || subLower.indexOf('profile') !== -1 ||
+            nameLower.indexOf('profile') !== -1 || catLower.indexOf('extrusion') !== -1 ||
+            nameLower.indexOf('extrusion') !== -1
+          );
+
+          if (!wantsAccessory && isAccessory) {
+            score -= 120;
+          }
+          if (!wantsProfile && isProfile) {
+            score -= 80;
+          }
+
+          return score;
+        }
+
         function renderGrid() {
           var countEl = document.getElementById('resultCount');
           var grid = document.getElementById('productGrid');
           var searchLower = activeFilters.search.trim().toLowerCase();
+          var searchTokens = searchLower !== "" ? normalizeSearchTokens(searchLower) : [];
+          var searchScores = {};
 
           var filtered = products.filter(function (p) {
-            if (searchLower !== "") {
-              var matchSearch = p.name.toLowerCase().indexOf(searchLower) !== -1 ||
-                p.modelName.toLowerCase().indexOf(searchLower) !== -1 ||
-                p.sub.toLowerCase().indexOf(searchLower) !== -1 ||
-                p.cat.toLowerCase().indexOf(searchLower) !== -1 ||
-                (p.sku && p.sku.toLowerCase().indexOf(searchLower) !== -1) ||
-                (p.category_path && p.category_path.some(function (cp) {
-                  return cp.toLowerCase().indexOf(searchLower) !== -1;
-                }));
-
-              if (!matchSearch && p.specs) {
-                for (var skey in p.specs) {
-                  if (!p.specs.hasOwnProperty(skey)) continue;
-                  var sval = p.specs[skey];
-                  var valStr = Array.isArray(sval)
-                    ? sval.map(function (item) { return (typeof item === 'object' && item !== null && item.value !== undefined) ? item.value : item; }).join(' ')
-                    : ((typeof sval === 'object' && sval !== null && sval.value !== undefined) ? sval.value : String(sval));
-                  if (valStr.toLowerCase().indexOf(searchLower) !== -1) {
-                    matchSearch = true;
-                    break;
-                  }
-                }
-              }
-              if (!matchSearch) return false;
+            if (searchLower !== "" && searchTokens.length > 0) {
+              var sScore = scoreProductSearch(p, searchLower, searchTokens);
+              if (sScore === null) return false;
+              searchScores[p.id || p.name] = sScore;
             }
 
             if (activeFilters.categories.length > 0) {
@@ -1576,6 +1745,17 @@
             return true;
           });
 
+          if (searchLower !== "" && searchTokens.length > 0) {
+            var hasPositiveMatch = filtered.some(function (p) {
+              return (searchScores[p.id || p.name] || 0) > 0;
+            });
+            if (hasPositiveMatch) {
+              filtered = filtered.filter(function (p) {
+                return (searchScores[p.id || p.name] || 0) > 0;
+              });
+            }
+          }
+
           // Sort filtered products
           if (activeFilters.sort === 'name_asc') {
             filtered.sort(function (a, b) { return a.name.localeCompare(b.name); });
@@ -1583,6 +1763,11 @@
             filtered.sort(function (a, b) { return b.name.localeCompare(a.name); });
           } else if (activeFilters.sort === 'cat_asc') {
             filtered.sort(function (a, b) { return a.sub.localeCompare(b.sub) || a.name.localeCompare(b.name); });
+          } else if (searchLower !== "" && searchTokens.length > 0) {
+            filtered.sort(function (a, b) {
+              var scoreDiff = (searchScores[b.id || b.name] || 0) - (searchScores[a.id || a.name] || 0);
+              return scoreDiff !== 0 ? scoreDiff : a.name.localeCompare(b.name);
+            });
           }
 
           if (countEl) countEl.textContent = filtered.length;
@@ -1710,7 +1895,6 @@
           if (AZOOGI_PRODUCTS.products) {
             if (Array.isArray(AZOOGI_PRODUCTS.products)) {
               AZOOGI_PRODUCTS.products.forEach(function (prod) {
-                if (prod.status && String(prod.status).toLowerCase().trim() !== 'publish') return;
                 var pName = prod.product_name || prod.name || "Product";
                 var images = prod.product_images || [];
                 var imgUrl = images.length > 0 ? images[0] : '/assets/bg_default.png';
@@ -1833,6 +2017,8 @@
               }
             });
           }
+
+          updateHeroBanner();
 
           // 6. Initial render
           renderFilterAccordion();

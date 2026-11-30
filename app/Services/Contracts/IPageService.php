@@ -24,7 +24,7 @@ interface IPageService
      * @param  list<string>  $slugs
      * @return Collection<int, Page>
      */
-    public function dashboardList(array $slugs, string $search = ''): Collection;
+    public function dashboardList(array $slugs, string $search = '', ?string $category = null): Collection;
 
     /**
      * @return array{
@@ -43,7 +43,7 @@ interface IPageService
      * @param  array<int, array{file?: UploadedFile|null}>  $uploaded
      * @param  array<string, mixed>  $items
      */
-    public function updateContent(Page $page, array $attributes, array $metaValues, array $uploaded, array $items = []): void;
+    public function updateContent(Page $page, array $attributes, array $metaValues, array $uploaded, array $items = [], ?UploadedFile $ogImageFile = null, bool $removeOgImage = false): void;
 
     public function toggleStatus(Page $page): Page;
 }

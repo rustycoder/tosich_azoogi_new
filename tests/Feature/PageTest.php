@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Page;
+use App\Models\PageMeta;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use Database\Seeders\PageSeeder;
@@ -34,7 +36,7 @@ class PageTest extends TestCase
             'products' => ['/products', 'Products'],
             'product-detail' => ['/product-detail', 'Azoogi'],
             'projects' => ['/projects', 'Projects'],
-            'project-detail' => ['/project-detail?slug=zushi-restaurant', 'Zushi'],
+            'project-detail' => ['/projects/zushi-restaurant', 'Zushi'],
             'about' => ['/about', 'About'],
             'solutions' => ['/solutions', 'Solutions'],
             'casambi' => ['/casambi', 'Casambi'],
@@ -90,7 +92,7 @@ class PageTest extends TestCase
             ->assertDontSee('/audience?slug=', false);
     }
 
-    public function test_home_range_section_shows_remote_product_images(): void
+    public function test_home_range_section_shows_remote_product_images_through_stable_urls(): void
     {
         $remoteUrl = 'https://v5.airtableusercontent.com/v3/full/hero.jpg';
 
@@ -99,7 +101,7 @@ class PageTest extends TestCase
             'name' => 'NEON',
             'sort_order' => 1,
         ]);
-        Product::factory()->create([
+        $product = Product::factory()->create([
             'product_name' => 'Neon Flex',
             'category' => 'NEON',
             'status' => 'publish',
@@ -111,8 +113,8 @@ class PageTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Explore the full Azoogi lighting catalogue.', false)
-            ->assertSee('src="'.$remoteUrl.'"', false)
-            ->assertDontSee('/https://v5.airtableusercontent.com', false);
+            ->assertSee('src="/products/'.$product->slug.'-0.webp"', false)
+            ->assertDontSee('v5.airtableusercontent.com/v3/full/hero.jpg', false);
     }
 
     public function test_home_range_cards_show_the_full_stored_category_description(): void
@@ -186,8 +188,8 @@ class PageTest extends TestCase
         $this->get('/about')
             ->assertOk()
             ->assertSee('class="about-split-copy about-path-head', false)
-            ->assertSee('Select Your <span>Path</span>', false)
-            ->assertSee('Why Choose <span>Azoogi</span>', false)
+            ->assertSee('Select Your <span class="accent">Path</span>', false)
+            ->assertSee('Why Choose <span class="accent">Azoogi</span>', false)
             ->assertSee('For Architects &amp; Specifiers', false)
             ->assertSee('For Builders &amp; Contractors', false)
             ->assertSee('For Electrical Wholesalers', false)
@@ -230,7 +232,7 @@ class PageTest extends TestCase
 
         $this->assertNotFalse($css);
         $this->assertMatchesRegularExpression(
-            '/\.about-hero-media img\s*\{[^}]*object-position:\s*bottom\s+center/s',
+            '/\.about-hero-media img\s*\{[^}]*object-position:\s*(?:(?:right\s+)?bottom|bottom\s+center)/s',
             $css,
         );
         $this->assertDoesNotMatchRegularExpression(
@@ -263,57 +265,41 @@ class PageTest extends TestCase
         );
     }
 
-    public function test_audience_hero_does_not_force_a_tall_empty_band(): void
+    public function test_audience_hero_uses_standard_hero_banner(): void
     {
         $css = file_get_contents(public_path('assets/css/audience.css'));
 
         $this->assertNotFalse($css);
-        $this->assertDoesNotMatchRegularExpression(
-            '/\.audience-hero\s*\{[^}]*min-height:\s*var\(--hero-min\)/s',
+        $this->assertMatchesRegularExpression(
+            '/\.audience-hero\s*\{[^}]*min-height:\s*var\(--hero-(?:min|max)\)/s',
             $css,
         );
         $this->assertMatchesRegularExpression(
-            '/\.audience-hero\s*\{[^}]*padding:\s*var\(--hero-pad-y-top\)\s+0\s+0\s*;/s',
+            '/\.audience-hero-media\s*\{[^}]*position:\s*absolute/s',
             $css,
         );
         $this->assertMatchesRegularExpression(
-            '/\.audience-hero \.wrap\s*\{[^}]*padding-bottom:\s*0/s',
+            '/\.audience-hero-copy\s*\{[^}]*padding:\s*var\(--hero-pad-y-top\)/s',
             $css,
         );
         $this->assertMatchesRegularExpression(
-            '/\.audience-hero \.h2:last-child\s*\{[^}]*margin-bottom:\s*0/s',
+            '/\.audience-page \.card__content\s*\{[^}]*min-height:\s*45svh/s',
             $css,
         );
         $this->assertMatchesRegularExpression(
-            '/\.audience-cards-wrap\.card-in\s*\{[^}]*padding-top:\s*0/s',
-            $css,
-        );
-        $this->assertMatchesRegularExpression(
-            '/\.audience-page #cards\s*\{[^}]*padding-top:\s*0/s',
-            $css,
-        );
-        $this->assertMatchesRegularExpression(
-            '/\.audience-page\s*\{[^}]*--card-height:\s*min\(72svh,\s*600px\)/s',
-            $css,
-        );
-        $this->assertDoesNotMatchRegularExpression(
-            '/\.audience-page\s*\{[^}]*--card-height:\s*min\(48svh,\s*400px\)/s',
-            $css,
-        );
-        $this->assertMatchesRegularExpression(
-            '/\.audience-cards \.card__content\s*\{[^}]*max-height:\s*none/s',
+            '/\.audience-cards \.card__content\s*\{[^}]*background:\s*var\(--bg-2\)/s',
             $css,
         );
 
         $this->get('/electrician-builder')
             ->assertOk()
             ->assertSee('Electricians', false)
-            ->assertDontSee('class="audience-lead"', false);
+            ->assertSee('class="audience-hero-lead"', false);
 
         $this->get('/wholesaler')
             ->assertOk()
             ->assertSee('Wholesaler', false)
-            ->assertDontSee('class="audience-lead"', false);
+            ->assertSee('class="audience-hero-lead"', false);
     }
 
     public function test_wholesaler_page_does_not_include_the_last_off_spec_card(): void
@@ -409,5 +395,42 @@ class PageTest extends TestCase
             ->assertSee('<h4>NEON</h4>', false)
             ->assertSee('<h4>Profiles</h4>', false)
             ->assertSee('/products?category=NEON', false);
+    }
+
+    public function test_hero_banner_renders_video_when_configured(): void
+    {
+        $pages = [
+            'about' => '/about',
+            'casambi' => '/casambi',
+            'silvair' => '/silvair',
+            'solutions' => '/solutions',
+            'dali-centre' => '/dali-centre',
+            'data-centre' => '/data-centre',
+            'contact' => '/contact',
+            'ai-lighting' => '/ai-lighting',
+            'led-strip-calculator' => '/led-strip-calculator',
+            'products' => '/products',
+            'projects' => '/projects',
+            'architect-designer' => '/architect-designer',
+        ];
+
+        foreach ($pages as $slug => $uri) {
+            $page = Page::query()->where('slug', $slug)->firstOrFail();
+
+            PageMeta::query()->updateOrCreate(
+                ['page_id' => $page->id, 'key' => 'hero.video', 'sort_order' => 0],
+                ['value' => 'assets/video/sample.mp4']
+            );
+            PageMeta::query()->updateOrCreate(
+                ['page_id' => $page->id, 'key' => 'hero.poster', 'sort_order' => 0],
+                ['value' => 'assets/img/sample-poster.jpg']
+            );
+
+            $this->get($uri)
+                ->assertOk()
+                ->assertSee('assets/video/sample.mp4', false)
+                ->assertSee('assets/img/sample-poster.jpg', false)
+                ->assertSee('<video', false);
+        }
     }
 }

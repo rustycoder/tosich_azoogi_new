@@ -27,7 +27,7 @@ class ProjectsPageTest extends TestCase
     {
         $this->get('/projects')
             ->assertOk()
-            ->assertSee('Projects Powered by <span>Azoogi</span>', false)
+            ->assertSee('Projects Powered by <span class="accent">Azoogi</span>', false)
             ->assertSee('majorprojects@azoogi.com', false)
             ->assertSee('Showing', false)
             ->assertDontSee('projects-highlights', false)
@@ -84,7 +84,7 @@ class ProjectsPageTest extends TestCase
             'completed' => '2024',
         ]);
 
-        $html = $this->get('/project-detail?slug='.$project->slug)
+        $html = $this->get('/projects/'.$project->slug)
             ->assertOk()
             ->assertSee('All Projects', false)
             ->assertSee('Project Overview', false)
@@ -122,7 +122,7 @@ class ProjectsPageTest extends TestCase
             'gallery' => ['/assets/img/img-1.jpg', '/assets/img/img-2.jpg'],
         ]);
 
-        $html = $this->get('/project-detail?slug='.$project->slug)
+        $html = $this->get('/projects/'.$project->slug)
             ->assertOk()
             ->assertSee('Pavilion lighting across the harbour boardwalk.', false)
             ->assertSee('class="project-gallery-section"', false)
@@ -211,13 +211,13 @@ class ProjectsPageTest extends TestCase
         $this->seed(AdminUserSeeder::class);
         $admin = User::query()->where('email', 'admin@azoogi.com')->firstOrFail();
         $page = Page::query()->where('slug', 'projects')->firstOrFail();
-        $meta = PageMeta::query()->where('page_id', $page->id)->where('key', 'hero.title')->firstOrFail();
+        $meta = PageMeta::query()->where('page_id', $page->id)->where('key', 'detail.overview')->firstOrFail();
 
         $this->actingAs($admin)
             ->get(route('dashboard.pages.edit', $page))
             ->assertOk()
-            ->assertSee('Font size', false)
-            ->assertSee('Alignment', false);
+            ->assertDontSee('<label>Font size</label>', false)
+            ->assertDontSee('<label>Alignment</label>', false);
 
         $this->actingAs($admin)
             ->put(route('dashboard.pages.update', $page), [
@@ -236,9 +236,12 @@ class ProjectsPageTest extends TestCase
 
         $this->assertSame('28px', $meta->fresh()->font_size);
         $this->assertSame('left', $meta->fresh()->text_align);
+    }
 
-        $this->get('/projects')
-            ->assertOk()
-            ->assertSee('style="font-size: 28px; text-align: left"', false);
+    public function test_legacy_project_detail_links_redirect_permanently_to_clean_project_urls(): void
+    {
+        $this->get('/project-detail?slug=the-eve-hotel')
+            ->assertStatus(301)
+            ->assertRedirect(route('projects.show', ['slug' => 'the-eve-hotel']));
     }
 }

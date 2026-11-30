@@ -38,8 +38,12 @@
         </video>
       @endif
       <div class="slide-inner">
-        <h1 class="slide-title"{!! cms_style($meta, 'slide.title', $loop->index) !!}>{!! nl2br_html($slide['title'] ?? '') !!}</h1>
-        <p class="slide-sub"{!! cms_style($meta, 'slide.subtitle', $loop->index) !!}>{{ $slide['subtitle'] ?? '' }}</p>
+        @if ($loop->first)
+          <h1 class="slide-title"{!! cms_style($meta, 'slide.title', $loop->index) !!}>{!! accent_html($slide['title'] ?? '') !!}</h1>
+        @else
+          <h2 class="slide-title"{!! cms_style($meta, 'slide.title', $loop->index) !!}>{!! accent_html($slide['title'] ?? '') !!}</h2>
+        @endif
+        <p class="slide-sub"{!! cms_style($meta, 'slide.subtitle', $loop->index) !!}>{!! accent_html($slide['subtitle'] ?? '') !!}</p>
         <div class="slide-actions">
           <a class="btn primary" href="{{ $slide['cta.primary.href'] ?? '#' }}"{!! cms_style($meta, 'slide.cta.primary.label', $loop->index) !!}>{{ $slide['cta.primary.label'] ?? '' }}</a>
           <a class="btn" href="{{ $slide['cta.secondary.href'] ?? '#' }}"{!! cms_style($meta, 'slide.cta.secondary.label', $loop->index) !!}>{{ $slide['cta.secondary.label'] ?? '' }}</a>
@@ -48,18 +52,17 @@
     </div>
   @endforeach
 
-  <div class="slider-ctrl">
-    <div class="counter"><b id="cur">01</b> <span>/ <b id="tot">04</b></span></div>
-    <div class="pp" id="pp" aria-label="Pause">
-      <svg id="ppIcon" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
-    </div>
+  <div class="slider-dots" id="sliderDots" role="tablist" aria-label="Hero slider pagination">
+    @foreach ($slides as $idx => $slide)
+      <button type="button" class="slider-dot{{ $loop->first ? ' active' : '' }}" data-slide="{{ $loop->index }}" aria-label="Go to slide {{ $loop->iteration }}" role="tab" aria-selected="{{ $loop->first ? 'true' : 'false' }}"></button>
+    @endforeach
   </div>
 </section>
 
 <!-- ========== INTRO ========== -->
 <section class="intro" {!! cms_section_attr('intro') !!}>
   <div class="wrap v-head">
-    <h2 class="h2 reveal"{!! cms_style($meta, 'intro.heading') !!}>{{ $meta->get('intro.heading') }}</h2>
+    <h2 class="h2 reveal"{!! cms_style($meta, 'intro.heading') !!}>{!! accent_html($meta->get('intro.heading')) !!}</h2>
     <div class="audience reveal">
       <a href="{{ url('/architect-designer') }}">Architect / Designer</a>
       <a href="{{ url('/electrician-builder') }}">Electrician / Builder</a>
@@ -75,7 +78,7 @@
 <section class="card-in" id="about" {!! cms_section_attr('values') !!}>
   <div class="wrap-sm">
     <div class="head">
-      <h2 class="h2 reveal"{!! cms_style($meta, 'values.heading') !!}>{{ $meta->get('values.heading') }}</h2>
+      <h2 class="h2 reveal"{!! cms_style($meta, 'values.heading') !!}>{!! accent_html($meta->get('values.heading')) !!}</h2>
     </div>
   
     <div class="container max-width-adaptive-md">
@@ -84,8 +87,8 @@
           <li class="card-main" id="card_{{ $loop->iteration }}">
             <div class="card__content">
               <div>
-                <h2{!! cms_style($meta, 'values.card.title', $loop->index) !!}>{{ $card['title'] ?? '' }}</h2>
-                <p{!! cms_style($meta, 'values.card.body', $loop->index) !!}>{{ $card['body'] ?? '' }}</p>
+                <h2{!! cms_style($meta, 'values.card.title', $loop->index) !!}>{!! accent_html($card['title'] ?? '') !!}</h2>
+                <p{!! cms_style($meta, 'values.card.body', $loop->index) !!}>{!! accent_html($card['body'] ?? '') !!}</p>
                 <p><a href="{{ $card['href'] ?? '#top' }}" class="btn --accent">Read more</a></p>
               </div>
               <figure>
@@ -105,9 +108,9 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <h2 class="h2 reveal"{!! cms_style($meta, 'range.heading') !!}>{{ $meta->get('range.heading') }}</h2>
+        <h2 class="h2 reveal"{!! cms_style($meta, 'range.heading') !!}>{!! accent_html($meta->get('range.heading')) !!}</h2>
       </div>
-      <a href="{{ $meta->get('range.cta.href', 0, '/products') }}" class="btn --accent reveal"{!! cms_style($meta, 'range.cta.label') !!}>{{ $meta->get('range.cta.label') }}</a>
+      <a href="{{ $meta->get('range.cta.href', 0, '/products') }}" class="btn --accent reveal"{!! cms_style($meta, 'range.cta.label') !!}>{!! accent_html($meta->get('range.cta.label')) !!}</a>
     </div>
   </div>
   <div class="marquee">
@@ -118,7 +121,7 @@
               $fallback = \App\Support\ProductCatalog::fallbackImage($item['title'] ?? '');
               $imgUrl = media_url($item['image'] ?? '') ?: $fallback;
           @endphp
-          <a class="card" href="{{ $item['href'] ?? '#' }}"><div class="img"><img src="{{ $imgUrl }}" alt="{{ $item['title'] ?? '' }}" loading="lazy" onerror="this.onerror=null; this.src='{{ $fallback }}';" /></div><div class="body"><h4>{{ $item['title'] ?? '' }}</h4>@if (($item['body'] ?? '') !== '')<p>{{ $item['body'] }}</p>@endif<span class="more">View Range &rarr;</span></div></a>
+          <a class="card" href="{{ $item['href'] ?? '#' }}"><div class="img"><img src="{{ $imgUrl }}" alt="{{ $item['title'] ?? '' }}" loading="lazy" onerror="this.onerror=null; this.src='{{ $fallback }}';" /></div><div class="body"><h4>{!! accent_html($item['title'] ?? '') !!}</h4>@if (($item['body'] ?? '') !== '')<p>{!! accent_html($item['body']) !!}</p>@endif<span class="more">View Range &rarr;</span></div></a>
         @endforeach
       @endforeach
     </div>
@@ -130,14 +133,14 @@
   <div class="wrap">
     <div class="head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap">
       <div>
-        <h2 class="h2 reveal"{!! cms_style($meta, 'projects.heading') !!}>{{ $meta->get('projects.heading') }}</h2>
+        <h2 class="h2 reveal"{!! cms_style($meta, 'projects.heading') !!}>{!! accent_html($meta->get('projects.heading')) !!}</h2>
       </div>
-      <a href="{{ $meta->get('projects.cta.href', 0, '/projects') }}" class="btn reveal"{!! cms_style($meta, 'projects.cta.label') !!}>{{ $meta->get('projects.cta.label') }}</a>
+      <a href="{{ $meta->get('projects.cta.href', 0, '/projects') }}" class="btn reveal"{!! cms_style($meta, 'projects.cta.label') !!}>{!! accent_html($meta->get('projects.cta.label')) !!}</a>
     </div>
 
     <div class="grid">
       @foreach ($featuredProjects as $project)
-        <div class="proj reveal"><a href="{{ route('project-detail', ['slug' => $project->slug]) }}"><img src="{{ $project->coverUrl() }}" alt="{{ $project->title }}"/><div class="cap"><small>{{ $project->tag }}@if ($project->location) &mdash; {{ $project->location }}@endif</small><h3>{{ $project->title }}</h3></div></a></div>
+        <div class="proj reveal"><a href="{{ route('projects.show', ['slug' => $project->slug]) }}"><img src="{{ $project->coverUrl() }}" alt="{{ $project->title }}"/><div class="cap"><small>{{ $project->tag }}@if ($project->location) &mdash; {{ $project->location }}@endif</small><h3>{!! accent_html($project->title) !!}</h3></div></a></div>
       @endforeach
     </div>
   </div>
@@ -146,10 +149,10 @@
 <!-- ========== STATS ========== -->
 <section class="stats" {!! cms_section_attr('stats') !!}>
   <div class="wrap">
-    <h2 class="h2 reveal"{!! cms_style($meta, 'stats.heading', 0, 'text-align:center; max-width:900px; margin:0 auto') !!}>{!! nl2br_html($meta->get('stats.heading')) !!}</h2>
+    <h2 class="h2 reveal"{!! cms_style($meta, 'stats.heading', 0, 'text-align:center; max-width:900px; margin:0 auto') !!}>{!! accent_html($meta->get('stats.heading')) !!}</h2>
     <div class="stats-grid">
       @foreach ($stats as $stat)
-        <div class="stat reveal"><div class="num" data-c="{{ (int) ($stat['value'] ?? 0) }}"{!! cms_style($meta, 'stats.item.value', $loop->index) !!}>0</div><div class="lbl"{!! cms_style($meta, 'stats.item.label', $loop->index) !!}>{{ $stat['label'] ?? '' }}</div></div>
+        <div class="stat reveal"><div class="num" data-c="{{ (int) ($stat['value'] ?? 0) }}"{!! cms_style($meta, 'stats.item.value', $loop->index) !!}>0</div><div class="lbl"{!! cms_style($meta, 'stats.item.label', $loop->index) !!}>{!! accent_html($stat['label'] ?? '') !!}</div></div>
       @endforeach
     </div>
   </div>
@@ -174,20 +177,17 @@
   };
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  /* ===== Hero slider with play/pause ===== */
+  /* ===== Hero slider with centered dots ===== */
   (() => {
     const slides = document.querySelectorAll('.hero .slide');
+    const dots = document.querySelectorAll('.slider-dots .slider-dot');
     const n = slides.length;
-    const cur = document.getElementById('cur');
-    const tot = document.getElementById('tot');
-    const pp = document.getElementById('pp');
-    const ppIcon = document.getElementById('ppIcon');
+    if (n === 0) return;
     const DUR = 6000;
-    let idx = 0, playing = true, start = performance.now(), raf, elapsed = 0;
-
-    tot.textContent = String(n).padStart(2, '0');
+    let idx = 0, start = performance.now(), raf;
 
     function show(i) {
+      idx = i;
       slides.forEach((s, k) => {
         s.classList.toggle('active', k === i);
         const vid = s.querySelector('video.bg-video');
@@ -199,27 +199,33 @@
           vid.pause();
         }
       });
-      cur.textContent = String(i + 1).padStart(2, '0');
+      dots.forEach((d, k) => {
+        const isActive = k === i;
+        d.classList.toggle('active', isActive);
+        d.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
       window.dispatchEvent(new CustomEvent('hero:slide', { detail: { index: i } }));
     }
+
     function loop(t) {
-      if (!playing) { raf = requestAnimationFrame(loop); return; }
       const p = Math.min(1, (t - start) / DUR);
-      if (p >= 1) { idx = (idx + 1) % n; show(idx); start = t; }
+      if (p >= 1) {
+        idx = (idx + 1) % n;
+        show(idx);
+        start = t;
+      }
       raf = requestAnimationFrame(loop);
     }
-    pp.addEventListener('click', () => {
-      playing = !playing;
-      ppIcon.innerHTML = playing
-        ? '<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>'
-        : '<polygon points="7,4 20,12 7,20"/>';
-      if (playing) {
-        start = performance.now() - elapsed;
-      } else {
-        elapsed = performance.now() - start;
-      }
+
+    dots.forEach((dot, k) => {
+      dot.addEventListener('click', () => {
+        show(k);
+        start = performance.now();
+      });
     });
-    show(0); raf = requestAnimationFrame(loop);
+
+    show(0);
+    raf = requestAnimationFrame(loop);
   })();
 
   /* ===== Reveal on scroll ===== */

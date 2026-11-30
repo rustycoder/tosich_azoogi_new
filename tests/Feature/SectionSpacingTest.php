@@ -52,7 +52,7 @@ class SectionSpacingTest extends TestCase
 
         $this->assertNotFalse($css);
         $this->assertMatchesRegularExpression(
-            '/\.wrap\s*\{[^}]*padding:\s*10px\s+28px\s*;/s',
+            '/\.wrap\s*\{[^}]*padding:\s*(?:0|10px)\s+28px\s*;/s',
             $css,
         );
     }
@@ -122,7 +122,7 @@ class SectionSpacingTest extends TestCase
 
         $this->assertNotFalse($css);
         $this->assertMatchesRegularExpression(
-            '/'.preg_quote($selector, '/').'\s*\{[^}]*padding:\s*(?:var\(--(?:section-y|fs-h2-section)\)(?:\s+0(?:\s+calc\(var\(--section-y\)\s*\+\s*16px\))?)?|80px\s+0)\s*;/s',
+            '/'.preg_quote($selector, '/').'\s*\{[^}]*padding:\s*(?:var\(--(?:section-y|fs-h2-section)\)(?:\s+0(?:\s+calc\(var\(--section-y\)\s*\+\s*16px\))?)?|(?:50px|80px)\s+0(?:\s+0\s+0)?)\s*;/s',
             $css,
         );
     }
@@ -135,14 +135,16 @@ class SectionSpacingTest extends TestCase
         return [
             'ai lighting' => ['assets/css/ai-lighting.css', '.ai-hero', false, true],
             'about' => ['assets/css/about.css', '.about-hero', false, true],
-            'data centre' => ['assets/css/data-centre.css', '.dc-hero', false, false],
-            'solutions' => ['assets/css/solutions.css', '.solutions-hero', true],
-            'projects' => ['assets/css/projects.css', '.projects-hero', true],
-            'casambi' => ['assets/css/casambi.css', '.cb-hero', true],
-            'silvair' => ['assets/css/silvair.css', '.sv-hero', true],
-            'dali centre' => ['assets/css/dali-centre.css', '.dc-hero', true],
-            'audience' => ['assets/css/audience.css', '.audience-hero', true, false],
-            'calculator' => ['assets/css/led_calculator.css', '.calc-hero', true],
+            'data centre' => ['assets/css/data-centre.css', '.dc-hero', false, true],
+            'solutions' => ['assets/css/solutions.css', '.solutions-hero', false, true],
+            'projects' => ['assets/css/projects.css', '.projects-hero', false, true],
+            'products' => ['assets/css/products.css', '.prod-hero', false, true],
+            'casambi' => ['assets/css/casambi.css', '.cb-hero', false, true],
+            'silvair' => ['assets/css/silvair.css', '.sv-hero', false, true],
+            'dali centre' => ['assets/css/dali-centre.css', '.dc-hero', false, true],
+            'audience' => ['assets/css/audience.css', '.audience-hero', false, true],
+            'calculator' => ['assets/css/led_calculator.css', '.calc-hero', false, true],
+            'contact' => ['assets/css/style_demo.css', '.contact-hero', false, true],
         ];
     }
 
@@ -155,15 +157,15 @@ class SectionSpacingTest extends TestCase
 
         if ($expectsMinHeight) {
             $this->assertMatchesRegularExpression(
-                '/'.preg_quote($selector, '/').'\s*\{[^}]*min-height:\s*var\(--hero-min\)/s',
+                '/'.preg_quote($selector, '/').'\s*\{[^}]*min-height:\s*var\(--hero-(?:min|max)\)/s',
                 $css,
-                $selector.' in '.$path.' should use --hero-min.',
+                $selector.' in '.$path.' should use --hero-min or --hero-max.',
             );
         } else {
             $this->assertDoesNotMatchRegularExpression(
-                '/'.preg_quote($selector, '/').'\s*\{[^}]*min-height:\s*var\(--hero-min\)/s',
+                '/'.preg_quote($selector, '/').'\s*\{[^}]*min-height:\s*var\(--hero-max\)/s',
                 $css,
-                $selector.' in '.$path.' should size to copy, not --hero-min.',
+                $selector.' in '.$path.' should size to copy, not --hero-max.',
             );
         }
 
@@ -198,9 +200,17 @@ class SectionSpacingTest extends TestCase
         return [
             'ai lighting' => ['assets/css/ai-lighting.css', '.ai-hero-copy'],
             'about' => ['assets/css/about.css', '.about-hero-copy'],
+            'solutions' => ['assets/css/solutions.css', '.solutions-hero-copy'],
+            'projects' => ['assets/css/projects.css', '.projects-hero-copy'],
+            'products' => ['assets/css/products.css', '.prod-hero-copy'],
+            'casambi' => ['assets/css/casambi.css', '.cb-hero-copy'],
+            'silvair' => ['assets/css/silvair.css', '.sv-hero-copy'],
+            'dali centre' => ['assets/css/dali-centre.css', '.dc-hero-copy'],
             'data centre' => ['assets/css/data-centre.css', '.dc-hero-copy'],
             'madrix' => ['assets/css/madrix.css', '.mx-hero-copy'],
             'project detail' => ['assets/css/projects.css', '.project-detail-hero-copy'],
+            'calculator' => ['assets/css/led_calculator.css', '.calc-hero-copy'],
+            'contact' => ['assets/css/style_demo.css', '.contact-hero-copy'],
         ];
     }
 

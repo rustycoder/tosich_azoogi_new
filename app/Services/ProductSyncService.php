@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Jobs\SyncProductsJob;
 use App\Models\ProductSync;
 use App\Repositories\Contracts\IProductRepository;
+use App\Services\Contracts\ICatalogAuditService;
 use App\Services\Contracts\IProductSyncService;
 use App\ThirdParty\Airtable\Contracts\IAirtableClient;
 use App\ThirdParty\Airtable\ProductNormalizer;
@@ -19,6 +20,7 @@ class ProductSyncService implements IProductSyncService
         private IAirtableClient $airtable,
         private IProductRepository $products,
         private ProductNormalizer $normalizer,
+        private ICatalogAuditService $auditService,
     ) {}
 
     /**
@@ -103,9 +105,23 @@ class ProductSyncService implements IProductSyncService
 
             $emit(28, 'Fetching products...', 'Connecting to Airtable products table...');
             $this->log($run, 'Fetching products from Airtable ['.$productsTable.'].');
-            $records = $this->airtable->fetchRecords($productsTable);
+            $records = [];
+            $pageIndex = 0;
+            foreach ($this->airtable->eachPage($productsTable) as $page) {
+                $pageIndex++;
+                foreach ($page as $record) {
+                    $records[] = $record;
+                }
+                $emit(
+                    min(34, 28 + ($pageIndex * 2)),
+                    "Fetching products (page {$pageIndex})...",
+                    "Retrieved page {$pageIndex} from Airtable (".count($records).' product records loaded so far)...',
+                    count($records),
+                    0
+                );
+            }
             $this->log($run, 'Fetched '.count($records).' product record'.(count($records) === 1 ? '' : 's').'.');
-            $emit(32, 'Products fetched', 'Retrieved '.count($records).' raw product records.');
+            $emit(35, 'Products fetched', 'Retrieved all '.count($records).' raw product records from Airtable.', count($records), count($records));
 
             $emit(35, 'Compiling catalog...', 'Compiling and normalizing catalog data...');
             $this->log($run, 'Compiling products.');
@@ -134,6 +150,17 @@ class ProductSyncService implements IProductSyncService
 
             $this->products->appendSyncLog($run, 'Sync finished.');
             $this->products->finishSync($run, true, count($keepIds));
+
+            $emit(98, 'Auditing catalog quality & media...', 'Executing automated post-sync catalog and asset audit...');
+            $this->log($run, 'Executing post-sync catalog quality, WebP images, and SVG icons audit.');
+            try {
+                $this->auditService->audit();
+                $this->log($run, 'Post-sync catalog and asset audit completed successfully.');
+            } catch (Throwable $auditException) {
+                Log::warning('Post-sync catalog audit failed.', [
+                    'exception' => $auditException->getMessage(),
+                ]);
+            }
 
             $totalTime = (int) round(microtime(true) - $startTime);
             $emit(
@@ -168,9 +195,17 @@ class ProductSyncService implements IProductSyncService
         SyncProductsJob::dispatch($triggeredBy);
     }
 
-    public function dashboardList(string $search = ''): LengthAwarePaginator
+    public function dashboardList(string $search = '', ?string $category = null, int $perPage = 50, ?string $status = null): LengthAwarePaginator
     {
-        return $this->products->dashboardList($search);
+        return $this->products->dashboardList($search, $category, $perPage, $status);
+    }
+
+    /**
+     * @return list<array{name: string, label: string, depth: int, airtable_id: string}>
+     */
+    public function hierarchicalCategories(): array
+    {
+        return $this->products->hierarchicalCategories();
     }
 
     public function latestSync(): ?ProductSync

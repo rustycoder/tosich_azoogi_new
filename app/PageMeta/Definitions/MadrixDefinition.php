@@ -32,12 +32,11 @@ class MadrixDefinition implements PageDefinition
     {
         return [
             Field::image('slide.image', 'Slide image', true, 'slide', ImageSize::Hero),
+            Field::video('slide.video', 'Slide video', true, 'slide'),
             Field::text('slide.alt', 'Slide alt', true, 'slide'),
-            Field::text('hero.kicker', 'Hero kicker'),
-            Field::textarea('hero.title', 'Hero title'),
-            Field::text('hero.title_accent', 'Title accent'),
-            Field::textarea('hero.lead', 'Hero lead'),
-            Field::textarea('intro.body', 'Intro'),
+            Field::textarea('hero.title', 'Hero title', typographic: false),
+            Field::textarea('hero.lead', 'Hero lead', typographic: false),
+            Field::textarea('intro.body', 'Intro', typographic: false),
             Field::text('why.heading', 'Why heading'),
             Field::text('why.item.title', 'Why title', true, 'why.item'),
             Field::textarea('why.item.body', 'Why body', true, 'why.item'),
@@ -69,9 +68,7 @@ class MadrixDefinition implements PageDefinition
     public function seed(): array
     {
         $rows = [
-            ['key' => 'hero.kicker', 'sort_order' => 0, 'value' => 'Madrix'],
-            ['key' => 'hero.title', 'sort_order' => 0, 'value' => 'Next-Generation Pixel Mapping & Advanced LED Control Solutions'],
-            ['key' => 'hero.title_accent', 'sort_order' => 0, 'value' => 'Advanced LED Control Solutions'],
+            ['key' => 'hero.title', 'sort_order' => 0, 'value' => 'Next-Generation Pixel Mapping & {Advanced LED Control Solutions}'],
             ['key' => 'hero.lead', 'sort_order' => 0, 'value' => 'Powerful German Engineering. Seamless Spatial Lighting Integration.'],
             ['key' => 'intro.body', 'sort_order' => 0, 'value' => 'As an official partner of MADRIX, we bring industry-leading pixel-mapping software and hardware interfaces directly to your projects. Whether you are designing dynamic architectural lighting, large-scale event stages, or custom immersive environments, MADRIX delivers rock-solid control over thousands of DMX/SPI universes with real-time audio reactivity.'],
             ['key' => 'why.heading', 'sort_order' => 0, 'value' => 'Why Choose MADRIX?'],

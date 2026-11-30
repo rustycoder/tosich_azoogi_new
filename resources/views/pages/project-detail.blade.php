@@ -17,10 +17,10 @@
 
 @section('content')
 @php
-    $cover = $project->cover ?: $project->cover_remote;
+    $cover = $project->cover;
     $gallery = array_values(array_filter(
         $project->gallery ?: [],
-        fn ($image) => $image !== $cover && $image !== $project->cover_remote,
+        fn ($image) => $image !== $cover,
     ));
     $gallery = array_slice($gallery, 0, 6);
 @endphp
@@ -54,15 +54,15 @@
           </span>
         @endif
       </div>
-      <h1>{{ $project->title }}</h1>
+      <h1>{!! accent_html($project->title) !!}</h1>
     </div>
   </section>
 
   <section class="project-info{{ $gallery === [] ? ' project-info--last' : '' }}" {!! cms_section_attr('detail') !!}>
     <div class="wrap">
-      <h2{!! cms_style($meta, 'detail.overview') !!}>{{ $meta->get('detail.overview') }}</h2>
+      <h2{!! cms_style($meta, 'detail.overview') !!}>{!! accent_html($meta->get('detail.overview')) !!}</h2>
       <div class="project-description">
-        <p>{{ $project->description ?: $project->summary }}</p>
+        <p>{!! accent_html($project->description ?: $project->summary) !!}</p>
       </div>
     </div>
   </section>
@@ -73,7 +73,7 @@
         <div class="project-gallery">
           @foreach ($gallery as $image)
             <div class="image">
-              <img src="{{ media_url($image) }}" alt="{{ $project->title }}" loading="lazy">
+              <img src="{{ media_url($image) }}" alt="{{ $project->galleryAlt($image, $loop->iteration) }}" loading="lazy">
             </div>
           @endforeach
         </div>

@@ -8,6 +8,8 @@ use App\Http\Requests\Dashboard\StoreProjectRequest;
 use App\Http\Requests\Dashboard\UpdateProjectRequest;
 use App\Models\Project;
 use App\Services\Contracts\IProjectService;
+use App\Support\LlmsTxtBuilder;
+use App\Support\SitemapBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,10 +22,24 @@ class ProjectController extends Controller
     public function index(Request $request): View
     {
         $search = dash_search_query($request->query('q'));
+        $status = $request->query('status');
+        $activeStatus = filled($status) && in_array($status, ['active', 'inactive'], true) ? (string) $status : null;
+
+        $featured = $request->query('featured');
+        $activeFeatured = filled($featured) && in_array($featured, ['featured', 'not_featured', '1', '0'], true) ? (string) $featured : null;
+
+        $rawPerPage = (int) $request->query('per_page', 15);
+        $perPage = in_array($rawPerPage, [15, 25, 50, 100], true) ? $rawPerPage : 15;
+
+        $projects = $this->projects->dashboardList($search, $activeStatus, $activeFeatured, $perPage);
 
         return view('dashboard.projects.index', [
-            'projects' => $this->projects->dashboardList($search),
+            'projects' => $projects,
             'search' => $search,
+            'activeStatus' => $activeStatus,
+            'activeFeatured' => $activeFeatured,
+            'perPage' => $perPage,
+            'perPageOptions' => [15, 25, 50, 100],
         ]);
     }
 
@@ -41,6 +57,9 @@ class ProjectController extends Controller
             $request->file('cover_file'),
             $request->file('gallery_files', []) ?? [],
         );
+
+        SitemapBuilder::clearCache();
+        LlmsTxtBuilder::clearCache();
 
         return redirect()->route('dashboard.projects.edit', $project)->with('status', 'Project created.');
     }
@@ -64,12 +83,17 @@ class ProjectController extends Controller
                 : null,
         );
 
+        SitemapBuilder::clearCache();
+        LlmsTxtBuilder::clearCache();
+
         return back()->with('status', 'Project updated.');
     }
 
     public function destroy(Project $project): RedirectResponse
     {
         $this->projects->delete($project);
+        SitemapBuilder::clearCache();
+        LlmsTxtBuilder::clearCache();
 
         return redirect()->route('dashboard.projects.index')->with('status', 'Project deleted.');
     }
@@ -77,6 +101,8 @@ class ProjectController extends Controller
     public function toggleStatus(Project $project): JsonResponse
     {
         $project = $this->projects->toggleStatus($project);
+        SitemapBuilder::clearCache();
+        LlmsTxtBuilder::clearCache();
 
         return response()->json([
             'on' => $project->isActive(),
@@ -88,6 +114,8 @@ class ProjectController extends Controller
     public function toggleFeatured(Project $project): JsonResponse
     {
         $project = $this->projects->toggleFeatured($project);
+        SitemapBuilder::clearCache();
+        LlmsTxtBuilder::clearCache();
 
         return response()->json([
             'on' => $project->featured,
@@ -99,6 +127,8 @@ class ProjectController extends Controller
     public function reorder(ReorderProjectsRequest $request): JsonResponse
     {
         $this->projects->reorder($request->validated('order'));
+        SitemapBuilder::clearCache();
+        LlmsTxtBuilder::clearCache();
 
         return response()->json([
             'message' => 'Featured order updated.',

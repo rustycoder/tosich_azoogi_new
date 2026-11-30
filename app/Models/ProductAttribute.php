@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'icon',
     'sort_order',
     'is_visible_on_filters',
+    'attribute_group',
     'created_by',
     'updated_by',
     'deleted_by',
@@ -31,5 +32,14 @@ class ProductAttribute extends Model
             'sort_order' => 'integer',
             'is_visible_on_filters' => 'boolean',
         ];
+    }
+
+    public function iconUrl(): ?string
+    {
+        if (filled($this->icon)) {
+            return media_url((string) $this->icon);
+        }
+
+        return null;
     }
 }

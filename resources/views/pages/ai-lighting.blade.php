@@ -8,7 +8,7 @@
 
 @section('chrome', 'full')
 
-@section('topbarClass', 'solid')
+@section('topbarClass', '')
 @section('logo', 'logo_white.png')
 
 @push('styles')
@@ -26,12 +26,23 @@
 
     <section class="ai-hero" {!! cms_section_attr('hero') !!}>
       <div class="ai-hero-media" aria-hidden="true">
-        <img src="{{ media_url($meta->get('hero.image')) }}" alt="" loading="eager">
+        @if (filled($meta->get('hero.video')))
+          <video class="ai-hero-video" autoplay muted loop playsinline preload="auto" poster="{{ media_url($meta->get('hero.poster', 0, '/assets/img/ai-lighting/hero.jpg')) }}">
+            <source src="{{ media_url($meta->get('hero.video')) }}" type="{{ video_mime_type($meta->get('hero.video')) }}">
+          </video>
+        @elseif (filled($meta->get('hero.poster')))
+          <img src="{{ media_url($meta->get('hero.poster', 0, '/assets/img/ai-lighting/hero.jpg')) }}" alt="" loading="eager" decoding="async">
+        @endif
       </div>
       <div class="ai-hero-copy">
         <h1{!! cms_style($meta, 'hero.title') !!}>
-          {!! accent_html($meta->get('hero.title'), $meta->get('hero.title_accent')) !!}</h1>
-          <p{!! cms_style($meta, 'hero.lead') !!}>{{ $meta->get('hero.lead') }}</p>
+          {!! accent_html($meta->get('hero.title', 0, 'Engineered {for retail} and high-spec environments')) !!}</h1>
+          @php
+            $aiLead = $meta->get('hero.lead', 0, 'Adaptive spectrum tuning and precision optical design crafted for modern retail, gallery, and premium architectural spaces.');
+          @endphp
+          @if (trim($aiLead) !== '')
+            <p{!! cms_style($meta, 'hero.lead') !!}>{!! accent_html($aiLead) !!}</p>
+          @endif
       </div>
     </section>
 
@@ -39,14 +50,14 @@
       <div class="wrap ai-split">
         <div class="ai-split-copy">
           <h2{!! cms_style($meta, 'caps.heading') !!}>
-            {!! accent_html($meta->get('caps.heading'), $meta->get('caps.heading_accent')) !!}</h2>
-            <p{!! cms_style($meta, 'caps.body') !!}>{{ $meta->get('caps.body') }}</p>
+            {!! accent_html($meta->get('caps.heading')) !!}</h2>
+            <p{!! cms_style($meta, 'caps.body') !!}>{!! accent_html($meta->get('caps.body')) !!}</p>
         </div>
         <ol class="ai-caps">
           @foreach ($caps as $title)
             <li>
               <span class="ai-num">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
-              <h3{!! cms_style($meta, 'caps.item.title', $loop->index) !!}>{{ $title }}</h3>
+              <h3{!! cms_style($meta, 'caps.item.title', $loop->index) !!}>{!! accent_html($title) !!}</h3>
             </li>
           @endforeach
         </ol>
@@ -57,11 +68,11 @@
       <div class="wrap ai-feature">
         <div class="ai-feature-copy">
           <h2{!! cms_style($meta, 'spectrum.heading') !!}>
-            {!! accent_html($meta->get('spectrum.heading'), $meta->get('spectrum.heading_accent')) !!}</h2>
-            <p{!! cms_style($meta, 'spectrum.body') !!}>{{ $meta->get('spectrum.body') }}</p>
+            {!! accent_html($meta->get('spectrum.heading')) !!}</h2>
+            <p{!! cms_style($meta, 'spectrum.body') !!}>{!! accent_html($meta->get('spectrum.body')) !!}</p>
               <ul class="ai-ticks">
                 @foreach ($ticks as $tick)
-                  <li{!! cms_style($meta, 'spectrum.tick', $loop->index) !!}>{{ $tick }}</li>
+                  <li{!! cms_style($meta, 'spectrum.tick', $loop->index) !!}>{!! accent_html($tick) !!}</li>
                 @endforeach
               </ul>
         </div>
@@ -70,13 +81,13 @@
             <img src="{{ media_url($meta->get('spectrum.compare.traditional.image')) }}"
               alt="{{ $meta->get('spectrum.compare.traditional.caption') }}" loading="lazy">
             <figcaption{!! cms_style($meta, 'spectrum.compare.traditional.caption') !!}>
-              {{ $meta->get('spectrum.compare.traditional.caption') }}</figcaption>
+              {!! accent_html($meta->get('spectrum.compare.traditional.caption')) !!}</figcaption>
           </figure>
           <figure class="is-accent">
             <img src="{{ media_url($meta->get('spectrum.compare.ai.image')) }}"
               alt="{{ $meta->get('spectrum.compare.ai.caption') }}" loading="lazy">
             <figcaption{!! cms_style($meta, 'spectrum.compare.ai.caption') !!}>
-              {{ $meta->get('spectrum.compare.ai.caption') }}</figcaption>
+              {!! accent_html($meta->get('spectrum.compare.ai.caption')) !!}</figcaption>
           </figure>
         </div>
       </div>
@@ -85,22 +96,23 @@
     <section class="ai-insights card-in" {!! cms_section_attr('insights') !!}>
       <div class="wrap-sm">
         <div class="ai-row-head">
-          <div>
+          <div style="text-align:center;">
             <h2{!! cms_style($meta, 'insights.heading') !!}>
               {!! accent_html($meta->get('insights.heading'), $meta->get('insights.heading_accent')) !!}</h2>
+              <p{!! cms_style($meta, 'insights.lead') !!}>{!! accent_html($meta->get('insights.lead')) !!}</p>
           </div>
-          <p{!! cms_style($meta, 'insights.lead') !!}>{{ $meta->get('insights.lead') }}</p>
+
         </div>
 
         <div class="container max-width-adaptive-md" style="padding-bottom:40px">
-          <ul id="cards" style="--numcards: {{ count($insights) }}">
+          <ul id="cards" class="ai-cards" style="--numcards: {{ count($insights) }}">
             @foreach ($insights as $item)
               <li class="card-main" id="card_{{ $loop->iteration }}" style="--index: {{ $loop->iteration }}">
                 <div class="card__content">
                   <div>
                     <span class="ai-num">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
-                    <h2{!! cms_style($meta, 'insights.item.title', $loop->index) !!}>{{ $item['title'] ?? '' }}</h2>
-                      <p{!! cms_style($meta, 'insights.item.body', $loop->index) !!}>{{ $item['body'] ?? '' }}</p>
+                    <h2{!! cms_style($meta, 'insights.item.title', $loop->index) !!}>{!! accent_html($item['title'] ?? '') !!}</h2>
+                      <p{!! cms_style($meta, 'insights.item.body', $loop->index) !!}>{!! accent_html($item['body'] ?? '') !!}</p>
                   </div>
                   <figure>
                     <img src="{{ media_url($item['image'] ?? '') }}" alt="{{ $item['title'] ?? '' }}">
@@ -119,8 +131,8 @@
       </div>
       <div class="wrap ai-cct-inner">
         <h2{!! cms_style($meta, 'cct.heading') !!}>
-          {!! accent_html($meta->get('cct.heading'), $meta->get('cct.heading_accent')) !!}</h2>
-          <p{!! cms_style($meta, 'cct.body') !!}>{{ $meta->get('cct.body') }}</p>
+          {!! accent_html($meta->get('cct.heading')) !!}</h2>
+          <p{!! cms_style($meta, 'cct.body') !!}>{!! accent_html($meta->get('cct.body')) !!}</p>
       </div>
     </section>
 
@@ -130,8 +142,9 @@
           <div>
             <h2{!! cms_style($meta, 'space.heading') !!}>
               {!! accent_html($meta->get('space.heading'), $meta->get('space.heading_accent')) !!}</h2>
+              <p{!! cms_style($meta, 'space.lead') !!}>{!! accent_html($meta->get('space.lead')) !!}</p>
           </div>
-          <p{!! cms_style($meta, 'space.lead') !!}>{{ $meta->get('space.lead') }}</p>
+
         </div>
 
         <div class="ai-space">
@@ -147,11 +160,11 @@
               <div class="ai-acc-item {{ $loop->first ? 'is-open' : '' }}">
                 <button type="button" class="ai-acc-btn" aria-expanded="{{ $loop->first ? 'true' : 'false' }}">
                   <span class="ai-num">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
-                  <h3{!! cms_style($meta, 'space.item.title', $loop->index) !!}>{{ $item['title'] ?? '' }}</h3>
+                  <h3{!! cms_style($meta, 'space.item.title', $loop->index) !!}>{!! accent_html($item['title'] ?? '') !!}</h3>
                     <span class="chev" aria-hidden="true"></span>
                 </button>
                 <div class="ai-acc-panel">
-                  <p{!! cms_style($meta, 'space.item.body', $loop->index) !!}>{{ $item['body'] ?? '' }}</p>
+                  <p{!! cms_style($meta, 'space.item.body', $loop->index) !!}>{!! accent_html($item['body'] ?? '') !!}</p>
                 </div>
               </div>
             @endforeach
@@ -169,10 +182,10 @@
           </svg>
         </span>
         <span class="ai-cta-copy">
-          <h3{!! cms_style($meta, 'cta.heading') !!}>{{ $meta->get('cta.heading') }}</h3>
-            <p{!! cms_style($meta, 'cta.body') !!}>{{ $meta->get('cta.body') }}</p>
+          <h3{!! cms_style($meta, 'cta.heading') !!}>{!! accent_html($meta->get('cta.heading')) !!}</h3>
+            <p{!! cms_style($meta, 'cta.body') !!}>{!! accent_html($meta->get('cta.body')) !!}</p>
         </span>
-        <span class="btn primary" {!! cms_style($meta, 'cta.label') !!}>{{ $meta->get('cta.label') }}</span>
+        <span class="btn primary" {!! cms_style($meta, 'cta.label') !!}>{!! accent_html($meta->get('cta.label')) !!}</span>
       </a>
     </div>
 
@@ -182,7 +195,19 @@
 @push('scripts')
   @verbatim
     <script>
-      document.getElementById('topbar')?.classList.add('solid');
+      const topbar = document.getElementById('topbar');
+      let lastScrolled = null;
+
+      const onScroll = () => {
+        const isScrolled = window.scrollY > 40;
+        if (isScrolled !== lastScrolled) {
+          topbar?.classList.toggle('solid', isScrolled);
+          lastScrolled = isScrolled;
+          if (typeof updateLogos === 'function') updateLogos();
+        }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
 
       (function () {
         var items = document.querySelectorAll('#aiAccordion .ai-acc-item');

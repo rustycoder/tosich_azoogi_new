@@ -31,14 +31,14 @@ class CasambiDefinition implements PageDefinition
     public function fields(): array
     {
         return [
+            Field::video('hero.video', 'Hero video'),
+            Field::image('hero.poster', 'Hero poster', hint: ImageSize::Hero),
             Field::image('slide.image', 'Slide image', true, 'slide', ImageSize::Banner),
             Field::text('slide.alt', 'Slide alt', true, 'slide'),
-            Field::text('hero.kicker', 'Hero kicker'),
             Field::image('hero.logo', 'Casambi logo', hint: ImageSize::Logo),
-            Field::textarea('hero.title', 'Hero title'),
-            Field::text('hero.title_accent', 'Title accent'),
-            Field::textarea('hero.lead', 'Hero lead'),
-            Field::textarea('intro.body', 'Intro'),
+            Field::textarea('hero.title', 'Hero title', typographic: false),
+            Field::textarea('hero.lead', 'Hero lead', typographic: false),
+            Field::textarea('intro.body', 'Intro', typographic: false),
             Field::text('why.heading', 'Why heading'),
             Field::text('why.item.title', 'Why title', true, 'why.item'),
             Field::textarea('why.item.body', 'Why body', true, 'why.item'),
@@ -47,6 +47,7 @@ class CasambiDefinition implements PageDefinition
             Field::text('software.title', 'Software title'),
             Field::textarea('software.body', 'Software body'),
             Field::image('software.image', 'Software image', hint: ImageSize::Software),
+            Field::text('software.image_alt', 'Software image alt'),
             Field::text('hardware.heading', 'Hardware heading'),
             Field::text('hardware.col.product', 'Product column'),
             Field::text('hardware.col.type', 'Type column'),
@@ -70,10 +71,9 @@ class CasambiDefinition implements PageDefinition
     public function seed(): array
     {
         $rows = [
-            ['key' => 'hero.kicker', 'sort_order' => 0, 'value' => 'Azoogi X Casambi'],
+            ['key' => 'hero.poster', 'sort_order' => 0, 'value' => '/assets/img/casambi/banner.png'],
             ['key' => 'hero.logo', 'sort_order' => 0, 'value' => '/assets/img/casambi/logo-dark.svg'],
-            ['key' => 'hero.title', 'sort_order' => 0, 'value' => 'Advanced Wireless Lighting Control & Smart Ecosystems'],
-            ['key' => 'hero.title_accent', 'sort_order' => 0, 'value' => 'Smart Ecosystems'],
+            ['key' => 'hero.title', 'sort_order' => 0, 'value' => 'Advanced Wireless Lighting Control & {Smart Ecosystems}'],
             ['key' => 'hero.lead', 'sort_order' => 0, 'value' => 'Scalable Bluetooth Mesh Technology. Standardized Luminaire Integration.'],
             ['key' => 'intro.body', 'sort_order' => 0, 'value' => 'As an official Casambi technology and distribution partner, we bring intelligent, ultra-reliable Bluetooth Low Energy (BLE) wireless lighting controls directly to your architectural, commercial, and industrial projects. Casambi creates a self-healing mesh network that eliminates single points of failure, requiring no complex control wiring or central servers.'],
             ['key' => 'why.heading', 'sort_order' => 0, 'value' => 'Why Choose Casambi?'],
@@ -82,6 +82,7 @@ class CasambiDefinition implements PageDefinition
             ['key' => 'software.title', 'sort_order' => 0, 'value' => 'Configure. Control. Automate.'],
             ['key' => 'software.body', 'sort_order' => 0, 'value' => 'Commission and automate lighting with Casambi App or Casambi Pro. Use Casambi App for intuitive, complete system control without complex programming. Choose Casambi Pro for large-scale projects with repetitive functionality, using floorplans, templates, batch programming and remote commissioning.'],
             ['key' => 'software.image', 'sort_order' => 0, 'value' => '/assets/img/casambi/software.png'],
+            ['key' => 'software.image_alt', 'sort_order' => 0, 'value' => 'Casambi App interface'],
             ['key' => 'hardware.heading', 'sort_order' => 0, 'value' => 'Key Casambi Product Categories'],
             ['key' => 'hardware.col.product', 'sort_order' => 0, 'value' => 'Category'],
             ['key' => 'hardware.col.type', 'sort_order' => 0, 'value' => 'Key Components'],

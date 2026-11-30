@@ -31,15 +31,16 @@ class DaliCentreDefinition implements PageDefinition
     public function fields(): array
     {
         return [
-            Field::text('hero.kicker', 'Hero kicker'),
-            Field::textarea('hero.title', 'Hero title'),
-            Field::text('hero.title_accent', 'Title accent'),
-            Field::textarea('hero.lead', 'Hero lead'),
-            Field::textarea('intro.body', 'Intro'),
+            Field::video('hero.video', 'Hero video'),
+            Field::image('hero.poster', 'Hero poster', hint: ImageSize::Hero),
+            Field::textarea('hero.title', 'Hero title', typographic: false),
+            Field::textarea('hero.lead', 'Hero lead', typographic: false),
+            Field::textarea('intro.body', 'Intro', typographic: false),
             Field::url('video.embed', 'YouTube URL'),
             Field::text('feature.heading', 'Diagram heading'),
             Field::textarea('feature.lead', 'Diagram lead'),
             Field::image('feature.image', 'System diagram', hint: ImageSize::Diagram),
+            Field::text('feature.image_alt', 'Diagram alt text'),
             Field::text('feature.item.title', 'Diagram point title', true, 'feature.item'),
             Field::textarea('feature.item.body', 'Diagram point body', true, 'feature.item'),
             Field::text('why.heading', 'Why heading'),
@@ -67,15 +68,15 @@ class DaliCentreDefinition implements PageDefinition
     public function seed(): array
     {
         $rows = [
-            ['key' => 'hero.kicker', 'sort_order' => 0, 'value' => 'AZOOGI DALI Centre'],
-            ['key' => 'hero.title', 'sort_order' => 0, 'value' => 'Centralized Architectural Lighting & Smart DALI-2 Management'],
-            ['key' => 'hero.title_accent', 'sort_order' => 0, 'value' => 'Smart DALI-2 Management'],
+            ['key' => 'hero.poster', 'sort_order' => 0, 'value' => '/assets/img/dali-system/video.jpg'],
+            ['key' => 'hero.title', 'sort_order' => 0, 'value' => 'Centralized Architectural Lighting & {Smart DALI-2 Management}'],
             ['key' => 'hero.lead', 'sort_order' => 0, 'value' => 'Scalable IP Gateways. Precision Local Control. Comprehensive Energy Analytics.'],
             ['key' => 'intro.body', 'sort_order' => 0, 'value' => 'A powerful centralized management platform designed for public buildings, commercial offices, and complex architectural spaces. Paired with our certified IP gateways, controllers, and sensor networks, AZOOGI DALI Centre offers total command over single-fixture or multi-floor lighting infrastructures.'],
             ['key' => 'video.embed', 'sort_order' => 0, 'value' => 'https://youtu.be/C0KcmW6NewI'],
             ['key' => 'feature.heading', 'sort_order' => 0, 'value' => 'The complete DALI bus, from sensors to BMS.'],
             ['key' => 'feature.lead', 'sort_order' => 0, 'value' => 'One powered DALI line carries control and status. Inputs sit on the left of the diagram, management and loads on the right — everything shares the same bus.'],
             ['key' => 'feature.image', 'sort_order' => 0, 'value' => '/assets/img/dali-system/DALI system.png'],
+            ['key' => 'feature.image_alt', 'sort_order' => 0, 'value' => 'AZOOGI DALI system architecture — gateways, sensors, switches and loads on one DALI bus'],
             ['key' => 'why.heading', 'sort_order' => 0, 'value' => 'Why Choose AZOOGI DALI Centre?'],
             ['key' => 'hardware.heading', 'sort_order' => 0, 'value' => 'Core Hardware & Gateway System Components'],
             ['key' => 'hardware.col.product', 'sort_order' => 0, 'value' => 'Component'],
