@@ -217,6 +217,46 @@
 
             @if ($isAdmin)
                 @php
+                    $isTradeActive = request()->routeIs('dashboard.trade.*');
+                    $pendingTradeCount = \App\Models\TradeApplication::query()
+                        ->where('status', \App\Enums\TradeApplicationStatus::Pending->value)
+                        ->count();
+                @endphp
+                <div class="dash-nav-divider"></div>
+                <div class="dash-nav-group {{ $isTradeActive ? 'is-open' : '' }}" data-nav-group="trade">
+                    <button type="button" class="dash-nav-group-btn {{ $isTradeActive ? 'is-active-group' : '' }}" aria-expanded="{{ $isTradeActive ? 'true' : 'false' }}">
+                        <span class="dash-nav-group-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <span>Trade</span>
+                            @if ($pendingTradeCount > 0)
+                                <span class="dash-pill is-pending" style="font-size:10px;padding:1px 6px;margin-left:6px;">{{ $pendingTradeCount }}</span>
+                            @endif
+                        </span>
+                        <svg class="dash-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="dash-nav-sub">
+                        <div class="dash-nav-sub-inner">
+                            <a href="{{ route('dashboard.trade.applications.index') }}" class="{{ request()->routeIs('dashboard.trade.applications.*') ? 'is-active' : '' }}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+                                Applications
+                            </a>
+                            <a href="{{ route('dashboard.trade.invites.index') }}" class="{{ request()->routeIs('dashboard.trade.invites.*') ? 'is-active' : '' }}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg>
+                                Invitations
+                            </a>
+                            <a href="{{ route('dashboard.trade.partners.index') }}" class="{{ request()->routeIs('dashboard.trade.partners.*') ? 'is-active' : '' }}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                Trade Partners
+                            </a>
+                            <a href="{{ route('dashboard.trade.guide') }}" class="{{ request()->routeIs('dashboard.trade.guide') ? 'is-active' : '' }}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                                Process &amp; Login Guide
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                @php
                     $isAdminActive = request()->routeIs('dashboard.staff.*')
                         || request()->routeIs('dashboard.email-templates.*')
                         || request()->routeIs('dashboard.datasheet-templates.*');

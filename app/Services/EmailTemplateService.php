@@ -23,6 +23,22 @@ class EmailTemplateService implements IEmailTemplateService
 
     public const KEY_DATASHEET = 'datasheet_download';
 
+    public const KEY_TRADE_INVITATION = 'trade_invitation';
+
+    public const KEY_TRADE_UNDER_REVIEW = 'trade_registration_under_review';
+
+    public const KEY_TRADE_ADMIN_ALERT = 'trade_application_admin_alert';
+
+    public const KEY_TRADE_APPROVED = 'trade_application_approved';
+
+    public const KEY_TRADE_REJECTED = 'trade_application_rejected';
+
+    public const KEY_TRADE_SUCCESSFUL = 'trade_registration_successful';
+
+    public const KEY_TRADE_PASSWORD_RESET_LINK = 'trade_password_reset_link';
+
+    public const KEY_TRADE_PASSWORD_RESET_SUCCESSFUL = 'trade_password_reset_successful';
+
     /**
      * @return Collection<int, EmailTemplate>
      */
@@ -150,6 +166,84 @@ class EmailTemplateService implements IEmailTemplateService
             return true;
         } catch (Throwable $e) {
             Log::error("Failed to send enquiry notification [{$enquiry->id}]: ".$e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * @param  string|list<string>  $recipients
+     * @param  array<string, mixed>  $tokens
+     */
+    public function sendTemplateTo(
+        string $key,
+        string|array $recipients,
+        array $tokens = [],
+        ?string $replyToEmail = null,
+        ?string $replyToName = null,
+    ): bool {
+        try {
+            $template = $this->getOrCreate($key);
+
+            if (! $template->is_active) {
+                return false;
+            }
+
+            $recipientList = is_array($recipients) ? $recipients : [$recipients];
+            $recipientList = array_values(array_filter(array_map('trim', $recipientList)));
+
+            if ($recipientList === []) {
+                return false;
+            }
+
+            $data = $this->mergeBaseTokens($tokens);
+            $subject = $template->renderSubject($data);
+            $body = $template->renderBody($data);
+
+            Mail::to($recipientList)->send(new DynamicNotificationMail(
+                renderedSubject: $subject,
+                renderedHtml: $body,
+                replyToEmail: $replyToEmail,
+                replyToName: $replyToName,
+            ));
+
+            return true;
+        } catch (Throwable $e) {
+            Log::error("Failed to send template [{$key}]: ".$e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $tokens
+     */
+    public function sendTemplateToConfiguredRecipients(
+        string $key,
+        array $tokens = [],
+        ?string $replyToEmail = null,
+        ?string $replyToName = null,
+    ): bool {
+        try {
+            $template = $this->getOrCreate($key);
+
+            if (! $template->is_active) {
+                return false;
+            }
+
+            $recipients = $template->recipientList();
+
+            if ($recipients === []) {
+                return false;
+            }
+
+            return $this->sendTemplateTo($key, $recipients, $tokens, $replyToEmail, $replyToName);
+        } catch (Throwable $e) {
+            Log::error("Failed to send configured template [{$key}]: ".$e->getMessage(), [
                 'exception' => $e,
             ]);
 
@@ -519,6 +613,196 @@ class EmailTemplateService implements IEmailTemplateService
                 ),
                 'is_active' => true,
             ],
+            self::KEY_TRADE_INVITATION => [
+                'key' => self::KEY_TRADE_INVITATION,
+                'name' => 'Trade Partner Invitation',
+                'description' => 'Sent to existing customers invited by an admin to register for the Azoogi Trade Portal.',
+                'recipient_emails' => '',
+                'subject' => 'You are invited to join the Azoogi Trade Portal',
+                'available_tokens' => [
+                    'name', 'company_name', 'email', 'invite_url', 'expires_in_days',
+                    'site_url', 'app_name', 'logo_url',
+                ],
+                'body_html' => $this->wrapLayout(
+                    'Trade Portal Invitation',
+                    'Invitation',
+                    '
+                    <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">Hi <strong>{{name}}</strong>,</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">You have been invited to register <strong>{{company_name}}</strong> for an Azoogi Trade Portal account.</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">Click the button below to complete your trade registration details. Once submitted, our team will review and activate your account.</p>
+                    <div style="margin-top:26px;text-align:center;">
+                        <a href="{{invite_url}}" style="display:inline-block;background:#2d7a1e;color:#ffffff;padding:12px 28px;font-size:14px;font-weight:600;border-radius:6px;text-decoration:none;">Become a Trade Partner &rarr;</a>
+                    </div>
+                    <p style="font-size:13px;line-height:1.6;color:#666666;margin-top:22px;">This invitation link expires in {{expires_in_days}} days.</p>
+                    '
+                ),
+                'is_active' => true,
+            ],
+            self::KEY_TRADE_UNDER_REVIEW => [
+                'key' => self::KEY_TRADE_UNDER_REVIEW,
+                'name' => 'Trade Registration Under Review',
+                'description' => 'Sent to a trade applicant immediately after submitting the trade registration form.',
+                'recipient_emails' => '',
+                'subject' => 'Your Azoogi trade registration is under review',
+                'available_tokens' => [
+                    'name', 'company_name', 'email',
+                    'site_url', 'app_name', 'logo_url',
+                ],
+                'body_html' => $this->wrapLayout(
+                    'Trade Registration Under Review',
+                    'Under Review',
+                    '
+                    <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">Hi <strong>{{name}}</strong>,</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">Thank you for submitting your trade registration for <strong>{{company_name}}</strong> ({{email}}).</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">Your application is currently <strong>under review</strong> by our team. We will send you an update shortly once your account has been approved.</p>
+                    '
+                ),
+                'is_active' => true,
+            ],
+            self::KEY_TRADE_ADMIN_ALERT => [
+                'key' => self::KEY_TRADE_ADMIN_ALERT,
+                'name' => 'New Trade Application (Admin Alert)',
+                'description' => 'Sent to administration when a new trade registration is submitted for approval.',
+                'recipient_emails' => 'adrian@azoogi.com',
+                'subject' => 'New Trade Application: {{company_name}} ({{name}})',
+                'available_tokens' => [
+                    'name', 'company_name', 'email', 'source', 'review_url',
+                    'site_url', 'app_name', 'logo_url',
+                ],
+                'body_html' => $this->wrapLayout(
+                    'New Trade Application Received',
+                    'Admin Review',
+                    '
+                    <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">A new trade registration has been submitted and is awaiting approval.</p>
+                    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin:20px 0;border:1px solid #ececec;border-radius:6px;overflow:hidden;">
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;width:35%;font-size:13px;color:#555555;">Contact Name</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{name}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Company</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{company_name}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Email</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{email}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Source</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{source}}</td></tr>
+                    </table>
+                    <div style="margin-top:24px;text-align:center;">
+                        <a href="{{review_url}}" style="display:inline-block;background:#0b0b0b;color:#ffffff;padding:12px 28px;font-size:14px;font-weight:600;border-radius:6px;text-decoration:none;">Review Application &rarr;</a>
+                    </div>
+                    '
+                ),
+                'is_active' => true,
+            ],
+            self::KEY_TRADE_APPROVED => [
+                'key' => self::KEY_TRADE_APPROVED,
+                'name' => 'Trade Application Approved — Set Password',
+                'description' => 'Sent to the trade partner when an admin approves their registration so they can set their password.',
+                'recipient_emails' => '',
+                'subject' => 'Your Azoogi Trade Account is approved — set your password',
+                'available_tokens' => [
+                    'name', 'company_name', 'email', 'setup_url', 'expires_in_days',
+                    'site_url', 'app_name', 'logo_url',
+                ],
+                'body_html' => $this->wrapLayout(
+                    'Trade Application Approved',
+                    'Approved',
+                    '
+                    <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">Hi <strong>{{name}}</strong>,</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">Great news — your trade partner registration for <strong>{{company_name}}</strong> has been approved.</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">Please set a password for your trade login (<strong>{{email}}</strong>) using the link below:</p>
+                    <div style="margin-top:26px;text-align:center;">
+                        <a href="{{setup_url}}" style="display:inline-block;background:#2d7a1e;color:#ffffff;padding:12px 28px;font-size:14px;font-weight:600;border-radius:6px;text-decoration:none;">Set Your Password &rarr;</a>
+                    </div>
+                    <p style="font-size:13px;line-height:1.6;color:#666666;margin-top:22px;">This password setup link expires in {{expires_in_days}} days.</p>
+                    '
+                ),
+                'is_active' => true,
+            ],
+            self::KEY_TRADE_SUCCESSFUL => [
+                'key' => self::KEY_TRADE_SUCCESSFUL,
+                'name' => 'Trade Registration Successful',
+                'description' => 'Sent to the trade partner after they set their initial password, confirming they can log in.',
+                'recipient_emails' => '',
+                'subject' => 'Welcome to Azoogi Trade Portal — registration complete',
+                'available_tokens' => [
+                    'name', 'company_name', 'email', 'login_url',
+                    'site_url', 'app_name', 'logo_url',
+                ],
+                'body_html' => $this->wrapLayout(
+                    'Trade Registration Successful',
+                    'Active',
+                    '
+                    <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">Hi <strong>{{name}}</strong>,</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">Your trade registration is now complete. You can log in to the Azoogi Trade Portal using <strong>{{email}}</strong> and the password you just set.</p>
+                    <div style="margin-top:26px;text-align:center;">
+                        <a href="{{login_url}}" style="display:inline-block;background:#2d7a1e;color:#ffffff;padding:12px 28px;font-size:14px;font-weight:600;border-radius:6px;text-decoration:none;">Log In to Trade Portal &rarr;</a>
+                    </div>
+                    '
+                ),
+                'is_active' => true,
+            ],
+            self::KEY_TRADE_PASSWORD_RESET_LINK => [
+                'key' => self::KEY_TRADE_PASSWORD_RESET_LINK,
+                'name' => 'Trade Password Reset Link',
+                'description' => 'Sent to a trade partner when they request a password reset.',
+                'recipient_emails' => '',
+                'subject' => 'Reset your Azoogi Trade Portal password',
+                'available_tokens' => [
+                    'name', 'email', 'reset_url', 'expires_in_minutes',
+                    'site_url', 'app_name', 'logo_url',
+                ],
+                'body_html' => $this->wrapLayout(
+                    'Reset Your Password',
+                    'Password Reset',
+                    '
+                    <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">Hi <strong>{{name}}</strong>,</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">We received a request to reset the password for your Azoogi Trade Portal account (<strong>{{email}}</strong>).</p>
+                    <div style="margin-top:26px;text-align:center;">
+                        <a href="{{reset_url}}" style="display:inline-block;background:#2d7a1e;color:#ffffff;padding:12px 28px;font-size:14px;font-weight:600;border-radius:6px;text-decoration:none;">Reset Password &rarr;</a>
+                    </div>
+                    <p style="font-size:13px;line-height:1.6;color:#666666;margin-top:22px;">This link will expire in {{expires_in_minutes}} minutes. If you did not request a reset, you can safely ignore this email.</p>
+                    '
+                ),
+                'is_active' => true,
+            ],
+            self::KEY_TRADE_PASSWORD_RESET_SUCCESSFUL => [
+                'key' => self::KEY_TRADE_PASSWORD_RESET_SUCCESSFUL,
+                'name' => 'Trade Password Reset Successful',
+                'description' => 'Sent to a trade partner after their password is reset, confirming they can log in.',
+                'recipient_emails' => '',
+                'subject' => 'Your Azoogi Trade Portal password has been reset',
+                'available_tokens' => [
+                    'name', 'email', 'login_url',
+                    'site_url', 'app_name', 'logo_url',
+                ],
+                'body_html' => $this->wrapLayout(
+                    'Password Reset Successful',
+                    'Security',
+                    '
+                    <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">Hi <strong>{{name}}</strong>,</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">Your password for <strong>{{email}}</strong> has been successfully reset. You can now log in to the Azoogi Trade Portal with your new password.</p>
+                    <div style="margin-top:26px;text-align:center;">
+                        <a href="{{login_url}}" style="display:inline-block;background:#2d7a1e;color:#ffffff;padding:12px 28px;font-size:14px;font-weight:600;border-radius:6px;text-decoration:none;">Log In to Trade Portal &rarr;</a>
+                    </div>
+                    '
+                ),
+                'is_active' => true,
+            ],
+            self::KEY_TRADE_REJECTED => [
+                'key' => self::KEY_TRADE_REJECTED,
+                'name' => 'Trade Application Declined',
+                'description' => 'Optional notification sent if an admin declines a trade registration.',
+                'recipient_emails' => '',
+                'subject' => 'Update on your Azoogi Trade Portal application',
+                'available_tokens' => [
+                    'name', 'company_name', 'email', 'reason',
+                    'site_url', 'app_name', 'logo_url',
+                ],
+                'body_html' => $this->wrapLayout(
+                    'Trade Application Update',
+                    'Update',
+                    '
+                    <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">Hi <strong>{{name}}</strong>,</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">Thank you for applying for an Azoogi Trade Portal account for <strong>{{company_name}}</strong>.</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">Unfortunately we are unable to approve your trade registration at this time. {{reason}}</p>
+                    '
+                ),
+                'is_active' => true,
+            ],
         ];
     }
 
@@ -576,6 +860,19 @@ class EmailTemplateService implements IEmailTemplateService
     }
 
     /**
+     * @param  array<string, mixed>  $tokens
+     * @return array<string, mixed>
+     */
+    private function mergeBaseTokens(array $tokens): array
+    {
+        return array_merge([
+            'site_url' => config('app.url'),
+            'app_name' => config('app.name', 'Azoogi'),
+            'logo_url' => $this->emailLogoUrl(),
+        ], $tokens);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function sampleDataFor(string $key): array
@@ -586,6 +883,16 @@ class EmailTemplateService implements IEmailTemplateService
             'email' => 'client@example.com',
             'phone' => '0412 345 678',
             'company' => 'Vance Architectural Studio',
+            'company_name' => 'Vance Architectural Studio',
+            'invite_url' => url('/trade/invite/sample-token'),
+            'setup_url' => url('/trade/setup/sample-token'),
+            'login_url' => url('/trade-login'),
+            'reset_url' => url('/trade/reset-password/sample-token'),
+            'review_url' => url('/dashboard/trade/applications'),
+            'expires_in_days' => 7,
+            'expires_in_minutes' => 60,
+            'source' => 'Invited',
+            'reason' => 'Please contact our sales team on 1300 641 261 for further details.',
             'project' => 'Bondi Waterfront Residence',
             'project_name' => 'Bondi Waterfront Residence',
             'specification' => "Product: Linear Recessed Profile\nFinish: Matt Black (RAL 9005)\nLength: 3200mm\nCCT: 3000K Warm White",

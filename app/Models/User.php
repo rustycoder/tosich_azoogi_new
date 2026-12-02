@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -39,6 +40,16 @@ class User extends Authenticatable
     public function contentPermissions(): HasMany
     {
         return $this->hasMany(ContentPermission::class);
+    }
+
+    public function tradeProfile(): HasOne
+    {
+        return $this->hasOne(TradeProfile::class);
+    }
+
+    public function canAccessDashboard(): bool
+    {
+        return $this->isAdmin() || $this->isStaff();
     }
 
     public function isActive(): bool

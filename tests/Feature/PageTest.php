@@ -51,7 +51,7 @@ class PageTest extends TestCase
             'terms' => ['/terms', 'Terms'],
             'warranty' => ['/warranty-returns', 'Warranty'],
             'modern-slavery' => ['/modern-slavery', 'Modern Slavery Statement'],
-            'trade-login' => ['/trade-login', 'Coming Soon'],
+            'trade-login' => ['/trade-login', 'Trade Portal'],
             'home-owner' => ['/home-owner', 'Home Owner'],
             'architect-designer' => ['/architect-designer', 'Designers'],
             'electrician-builder' => ['/electrician-builder', 'Electricians'],

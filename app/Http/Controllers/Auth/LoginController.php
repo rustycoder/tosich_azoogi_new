@@ -21,7 +21,9 @@ class LoginController extends Controller
         $request->authenticate();
         $request->session()->regenerate();
 
-        return redirect()->intended('/dashboard');
+        $defaultRedirect = $request->user()?->canAccessDashboard() ? '/dashboard' : '/products';
+
+        return redirect()->intended($defaultRedirect);
     }
 
     public function destroy(Request $request): RedirectResponse

@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\TradeType;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable([
+    'user_id',
+    'company_name',
+    'abn',
+    'phone',
+    'trade_type',
+    'billing_address',
+    'approved_by',
+    'approved_at',
+])]
+class TradeProfile extends Model
+{
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'trade_type' => TradeType::class,
+            'approved_at' => 'datetime',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+}

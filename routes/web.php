@@ -22,6 +22,10 @@ use App\Http\Controllers\Dashboard\ProjectController;
 use App\Http\Controllers\Dashboard\SectionController;
 use App\Http\Controllers\Dashboard\StaffController;
 use App\Http\Controllers\Dashboard\SyncController;
+use App\Http\Controllers\Dashboard\TradeApplicationController;
+use App\Http\Controllers\Dashboard\TradeGuideController;
+use App\Http\Controllers\Dashboard\TradeInvitationController;
+use App\Http\Controllers\Dashboard\TradePartnerController;
 use App\Http\Controllers\ProductEnquiryController;
 use App\Http\Controllers\QuoteRequestController;
 use App\Http\Controllers\Site\LlmsTxtController;
@@ -33,6 +37,8 @@ use App\Http\Controllers\Site\ProductImageController;
 use App\Http\Controllers\Site\ProjectController as SiteProjectController;
 use App\Http\Controllers\Site\QuoteProductController;
 use App\Http\Controllers\Site\SitemapController;
+use App\Http\Controllers\Trade\TradeOnboardingController;
+use App\Http\Controllers\Trade\TradePasswordController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -44,7 +50,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(function () {
+Route::middleware(['auth', 'dashboard.access'])->prefix('dashboard')->name('dashboard.')->group(function () {
     Route::get('/', DashboardController::class)->name('home');
     Route::get('docs/{topic?}', [DocumentationController::class, 'index'])->name('docs.index');
     Route::get('settings', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -63,6 +69,24 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
         Route::get('staff/{staff}/edit', [StaffController::class, 'edit'])->name('staff.edit');
         Route::put('staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
         Route::patch('staff/{staff}/status', [StaffController::class, 'toggleStatus'])->name('staff.toggle-status');
+
+        Route::prefix('trade')->name('trade.')->group(function () {
+            Route::get('applications', [TradeApplicationController::class, 'index'])->name('applications.index');
+            Route::get('applications/{application}', [TradeApplicationController::class, 'show'])->name('applications.show');
+            Route::post('applications/{application}/approve', [TradeApplicationController::class, 'approve'])->name('applications.approve');
+            Route::post('applications/{application}/reject', [TradeApplicationController::class, 'reject'])->name('applications.reject');
+
+            Route::get('invites', [TradeInvitationController::class, 'index'])->name('invites.index');
+            Route::post('invites', [TradeInvitationController::class, 'store'])->name('invites.store');
+            Route::post('invites/bulk', [TradeInvitationController::class, 'bulkStore'])->name('invites.bulk');
+            Route::post('invites/{invitation}/resend', [TradeInvitationController::class, 'resend'])->name('invites.resend');
+            Route::post('invites/{invitation}/revoke', [TradeInvitationController::class, 'revoke'])->name('invites.revoke');
+
+            Route::get('partners', [TradePartnerController::class, 'index'])->name('partners.index');
+            Route::patch('partners/{partner}/status', [TradePartnerController::class, 'toggleStatus'])->name('partners.toggle-status');
+
+            Route::get('guide', TradeGuideController::class)->name('guide');
+        });
 
         Route::get('email-templates', [EmailTemplateController::class, 'index'])->name('email-templates.index');
         Route::get('email-templates/{emailTemplate}/edit', [EmailTemplateController::class, 'edit'])->name('email-templates.edit');
@@ -223,7 +247,22 @@ Route::get('/products/{slug}', ProductDetailController::class)->where('slug', '(
 Route::get('/product-detail', ProductDetailController::class)->name('product-detail');
 Route::get('/led-strip-calculator', [PageController::class, '__invoke'])->defaults('slug', 'led-strip-calculator')->name('led-strip-calculator');
 Route::get('/request-a-quote', [PageController::class, '__invoke'])->defaults('slug', 'request-a-quote')->name('request-a-quote');
-Route::view('/trade-login', 'pages.trade-login')->name('trade-login');
+Route::get('/trade-login', [TradeOnboardingController::class, 'showPortalLogin'])->name('trade-login');
+Route::post('/trade/apply', [TradeOnboardingController::class, 'storeSelfSignup'])
+    ->middleware('throttle:10,1')
+    ->name('trade.apply.store');
+Route::get('/trade/invite/{token}', [TradeOnboardingController::class, 'showInviteForm'])->name('trade.invite.show');
+Route::post('/trade/invite/{token}', [TradeOnboardingController::class, 'storeInviteRegistration'])
+    ->middleware('throttle:10,1')
+    ->name('trade.invite.store');
+Route::get('/trade/setup/{token}', [TradeOnboardingController::class, 'showPasswordSetup'])->name('trade.setup.show');
+Route::post('/trade/setup/{token}', [TradeOnboardingController::class, 'storePasswordSetup'])->name('trade.setup.store');
+Route::get('/trade/forgot-password', [TradePasswordController::class, 'showForgotForm'])->name('trade.password.request');
+Route::post('/trade/forgot-password', [TradePasswordController::class, 'sendResetLink'])
+    ->middleware('throttle:6,1')
+    ->name('trade.password.email');
+Route::get('/trade/reset-password/{token}', [TradePasswordController::class, 'showResetForm'])->name('trade.password.reset');
+Route::post('/trade/reset-password', [TradePasswordController::class, 'resetPassword'])->name('trade.password.update');
 
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.submit');
 Route::get('/quote-products', QuoteProductController::class)
