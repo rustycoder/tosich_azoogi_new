@@ -21,45 +21,51 @@
     <div class="dash-card" style="margin-bottom:16px;border-color:rgba(231,76,60,.5);">{{ session('error') }}</div>
 @endif
 
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:24px;">
-    <div class="dash-card" style="padding:20px;">
-        <h2 style="margin-top:0;font-size:16px;color:var(--dash-ink);">Send Single Invitation</h2>
-        <form method="post" action="{{ route('dashboard.trade.invites.store') }}" style="display:grid;gap:12px;">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:24px;align-items:start;">
+    <div class="dash-card">
+        <h2>Send Single Invitation</h2>
+        <form class="dash-form" method="post" action="{{ route('dashboard.trade.invites.store') }}">
             @csrf
             <div class="dash-field">
                 <label for="invite-email">Client Email *</label>
-                <input id="invite-email" name="email" type="email" value="{{ old('email') }}" required>
+                <input id="invite-email" name="email" type="email" value="{{ old('email') }}" placeholder="client@company.com.au" required>
                 @error('email')
-                    <span style="color:#e74c3c;font-size:12px;">{{ $message }}</span>
+                    <p class="login-error">{{ $message }}</p>
                 @enderror
             </div>
             <div class="dash-field">
                 <label for="invite-name">Contact Name</label>
-                <input id="invite-name" name="name" type="text" value="{{ old('name') }}">
+                <input id="invite-name" name="name" type="text" value="{{ old('name') }}" placeholder="e.g. Sam Sparks">
             </div>
             <div class="dash-field">
                 <label for="invite-company">Company Name</label>
-                <input id="invite-company" name="company_name" type="text" value="{{ old('company_name') }}">
+                <input id="invite-company" name="company_name" type="text" value="{{ old('company_name') }}" placeholder="e.g. Sparks Electrical Pty Ltd">
             </div>
-            <button type="submit" class="btn primary">Send Invitation Email</button>
+            <div class="dash-actions">
+                <button type="submit" class="btn primary">Send Invitation Email</button>
+            </div>
         </form>
     </div>
 
-    <div class="dash-card" style="padding:20px;">
-        <h2 style="margin-top:0;font-size:16px;color:var(--dash-ink);">Bulk Invite (CSV)</h2>
-        <p style="font-size:13px;color:var(--dash-muted);line-height:1.5;margin-top:0;">
-            Upload a CSV with columns: <code>email,name,company_name</code>. Existing trade users and pending applications are skipped automatically.
-        </p>
-        <form method="post" action="{{ route('dashboard.trade.invites.bulk') }}" enctype="multipart/form-data" style="display:grid;gap:12px;">
+    <div class="dash-card">
+        <div>
+            <h2>Bulk Invite (CSV)</h2>
+            <p class="dash-lead" style="margin-top:8px;">
+                Upload a CSV with columns: <code>email,name,company_name</code>. Existing trade users and pending applications are skipped automatically.
+            </p>
+        </div>
+        <form class="dash-form" method="post" action="{{ route('dashboard.trade.invites.bulk') }}" enctype="multipart/form-data">
             @csrf
             <div class="dash-field">
                 <label for="csv_file">CSV File *</label>
                 <input id="csv_file" name="csv_file" type="file" accept=".csv,.txt" required>
                 @error('csv_file')
-                    <span style="color:#e74c3c;font-size:12px;">{{ $message }}</span>
+                    <p class="login-error">{{ $message }}</p>
                 @enderror
             </div>
-            <button type="submit" class="btn">Upload &amp; Send Invites</button>
+            <div class="dash-actions">
+                <button type="submit" class="btn">Upload &amp; Send Invites</button>
+            </div>
         </form>
     </div>
 </div>

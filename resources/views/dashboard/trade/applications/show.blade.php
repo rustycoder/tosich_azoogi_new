@@ -51,36 +51,42 @@
         </dl>
     </div>
 
-    <div class="dash-card" style="padding:24px;">
-        <h2 style="margin-top:0;font-size:16px;color:var(--dash-ink);">Review &amp; Decision</h2>
+    <div class="dash-card">
+        <h2>Review &amp; Decision</h2>
 
         @if ($application->isPending())
-            <p style="font-size:13px;color:var(--dash-muted);line-height:1.6;">
+            <p class="dash-lead">
                 Approving creates an active Trade Partner account and emails a password setup link to <strong>{{ $application->email }}</strong>.
             </p>
 
-            <form method="post" action="{{ route('dashboard.trade.applications.approve', $application) }}" style="display:grid;gap:12px;margin-bottom:20px;">
+            <form class="dash-form" method="post" action="{{ route('dashboard.trade.applications.approve', $application) }}">
                 @csrf
                 <div class="dash-field">
                     <label for="approve-notes">Internal Review Notes (Optional)</label>
                     <textarea id="approve-notes" name="review_notes" rows="2" placeholder="e.g. Verified existing customer card in MYOB / Xero"></textarea>
                 </div>
-                <button type="submit" class="btn primary">Approve &amp; Send Password Setup Email</button>
+                <div class="dash-actions">
+                    <button type="submit" class="btn primary">Approve &amp; Send Password Setup Email</button>
+                </div>
             </form>
 
-            <hr style="border:0;border-top:1px solid var(--dash-line);margin:16px 0;">
+            <hr style="border:0;border-top:1px solid var(--dash-line);margin:4px 0;">
 
-            <form method="post" action="{{ route('dashboard.trade.applications.reject', $application) }}" style="display:grid;gap:12px;">
+            <form class="dash-form" method="post" action="{{ route('dashboard.trade.applications.reject', $application) }}">
                 @csrf
                 <div class="dash-field">
                     <label for="reject-notes">Decline Reason / Notes</label>
                     <textarea id="reject-notes" name="review_notes" rows="2" placeholder="Reason for declining (included if notifying applicant)"></textarea>
                 </div>
-                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dash-ink);">
-                    <input type="checkbox" name="notify_applicant" value="1">
-                    Send decline notification email to applicant
-                </label>
-                <button type="submit" class="btn">Decline Application</button>
+                <div class="dash-field is-check">
+                    <label>
+                        <input type="checkbox" name="notify_applicant" value="1">
+                        Send decline notification email to applicant
+                    </label>
+                </div>
+                <div class="dash-actions">
+                    <button type="submit" class="btn">Decline Application</button>
+                </div>
             </form>
         @else
             <dl style="display:grid;grid-template-columns:140px 1fr;gap:10px 16px;font-size:14px;margin:16px 0 0;">
