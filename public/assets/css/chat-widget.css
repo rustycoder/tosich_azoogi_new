@@ -1408,3 +1408,9 @@
         right: 16px;
     }
 }
+
+body.quote-open .azoogi-chat-launcher,
+body.quote-open .azoogi-chat-window {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
