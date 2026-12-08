@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Page;
+use App\Models\User;
 use App\PageMeta\Catalog;
 use App\Repositories\ContentPermissionRepository;
 use App\Repositories\Contracts\IContentPermissionRepository;
@@ -55,6 +56,7 @@ use App\Services\VisitorOriginService;
 use App\Support\PageMetaBag;
 use App\ThirdParty\Airtable\AirtableClient;
 use App\ThirdParty\Airtable\Contracts\IAirtableClient;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -93,6 +95,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::define('view-trade-data', fn (User $user): bool => $user->canViewTradeData());
+
         Route::bind('staff', function (string $value) {
             return $this->app->make(IUserRepository::class)->findStaffOrFail($value);
         });
@@ -126,6 +130,7 @@ class AppServiceProvider extends ServiceProvider
                 'footerMeta' => isset($pages['footer']) ? PageMetaBag::for($pages['footer']) : PageMetaBag::empty(),
                 'quoteMeta' => isset($pages['request-a-quote']) ? PageMetaBag::for($pages['request-a-quote']) : PageMetaBag::empty(),
                 'navigationCatalog' => $this->app->make(IProductRepository::class)->navigationCatalog(),
+                'canViewTradeData' => auth()->user()?->canViewTradeData() ?? false,
             ]);
         });
     }

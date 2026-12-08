@@ -119,6 +119,64 @@
                     </div>
                     <!-- PRODUCT SHORT DESCRIPTION END -->
 
+                    @if (($canViewTradeData ?? false) && $tradeAvailability !== null)
+                        <div class="trade-panel" id="trade-availability-panel"
+                             data-pricing-tiers="{{ e(json_encode($tradeAvailability['pricing_tiers'] ?? [])) }}"
+                             data-default-sku="{{ $product?->product_code ?? '' }}"
+                             style="margin-top:24px;padding:20px;border:1px solid var(--line);border-radius:8px;background:var(--card-bg);">
+                            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+                                <span class="kicker" style="margin:0;">Trade Availability &amp; Pricing</span>
+                                @if (filled($tradeAvailability['stock_status']) || $tradeAvailability['stock_qty'] !== null)
+                                    <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(103,208,78,.4);background:rgba(103,208,78,.12);color:var(--ink);">
+                                        {{ $tradeAvailability['stock_status'] ?: 'Stock' }}
+                                        @if ($tradeAvailability['stock_qty'] !== null)
+                                            &middot; {{ number_format($tradeAvailability['stock_qty']) }} available
+                                        @endif
+                                    </span>
+                                @endif
+                            </div>
+
+                            @if (filled($tradeAvailability['lead_time']) || filled($tradeAvailability['backorder_eta']))
+                                <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin-bottom:14px;">
+                                    @if (filled($tradeAvailability['lead_time']))
+                                        <span>Lead Time: <strong style="color:var(--ink);">{{ $tradeAvailability['lead_time'] }}</strong></span>
+                                    @endif
+                                    @if (filled($tradeAvailability['backorder_eta']))
+                                        <span>Backorder ETA: <strong style="color:var(--ink);">{{ $tradeAvailability['backorder_eta'] }}</strong></span>
+                                    @endif
+                                </div>
+                            @endif
+
+                            <div id="trade-pricing-tiers-wrap" @if (empty($tradeAvailability['default_tiers'])) hidden @endif>
+                                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+                                    <label for="trade-qty-input" style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Quantity</label>
+                                    <input id="trade-qty-input" type="number" min="1" value="1"
+                                           style="width:96px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;">
+                                    <div id="trade-calc-summary" style="font-size:13px;color:var(--ink);"></div>
+                                </div>
+
+                                <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                                    <thead>
+                                        <tr style="border-bottom:1px solid var(--line);color:var(--muted);text-align:left;">
+                                            <th style="padding:6px 8px;">Quantity</th>
+                                            <th style="padding:6px 8px;">Unit Price (AUD)</th>
+                                            <th style="padding:6px 8px;text-align:right;">Savings</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="trade-tiers-tbody">
+                                        @foreach ($tradeAvailability['default_tiers'] as $index => $tier)
+                                            <tr data-min-qty="{{ $tier['min_qty'] }}" data-unit-price="{{ $tier['unit_price'] }}" style="border-bottom:1px solid var(--border-light);">
+                                                <td style="padding:7px 8px;color:var(--ink);">{{ $tier['label'] }}</td>
+                                                <td style="padding:7px 8px;font-weight:600;color:var(--ink);">${{ number_format($tier['unit_price'], 2) }}</td>
+                                                <td style="padding:7px 8px;text-align:right;color:var(--accent);">{{ ($tier['savings_pct'] ?? 0) > 0 ? 'Save '.$tier['savings_pct'].'%' : 'Base' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    @endif
+
                     <!-- B2B ACTION BUTTONS START -->
                     <div class="gallery-actions"
                         style="display: flex; gap: 16px; justify-content: flex-start; margin-top: 24px;">
@@ -1603,6 +1661,7 @@
                 const features = product.product_features || {};
                 const skuDisplay = getMappedSku(product, selectedOptions);
                 datasheetSku = skuDisplay || product.product_code || '';
+                document.dispatchEvent(new CustomEvent('azoogi:sku-changed', { detail: { sku: datasheetSku } }));
                 const specAddBtn = document.getElementById('add-to-spec-btn');
                 if (specAddBtn) {
                     specAddBtn.dataset.quoteSku = skuDisplay || '';
@@ -2098,4 +2157,115 @@
 
         // Inquiry form posts to the server; success is shown after redirect.
     </script>
+@if ($canViewTradeData ?? false)
+<script>
+(function () {
+    var panel = document.getElementById('trade-availability-panel');
+    if (!panel) return;
+
+    var rawTiers = {};
+    try {
+        rawTiers = JSON.parse(panel.getAttribute('data-pricing-tiers') || '{}') || {};
+    } catch (e) {
+        rawTiers = {};
+    }
+
+    var tbody = document.getElementById('trade-tiers-tbody');
+    var wrap = document.getElementById('trade-pricing-tiers-wrap');
+    var qtyInput = document.getElementById('trade-qty-input');
+    var summary = document.getElementById('trade-calc-summary');
+    var currentSku = panel.getAttribute('data-default-sku') || '';
+
+    function normalizeTiersForSku(sku) {
+        var list = null;
+        if (Array.isArray(rawTiers)) {
+            list = rawTiers;
+        } else if (rawTiers && typeof rawTiers === 'object') {
+            var map = {};
+            Object.keys(rawTiers).forEach(function (k) {
+                if (Array.isArray(rawTiers[k])) {
+                    map[k.toLowerCase().trim()] = rawTiers[k];
+                }
+            });
+            var skuKey = String(sku || '').toLowerCase().trim();
+            list = (skuKey && map[skuKey]) ? map[skuKey] : (map['default'] || null);
+        }
+
+        if (!Array.isArray(list) || list.length === 0) return [];
+
+        var parsed = list.map(function (row) {
+            if (Array.isArray(row) && row.length >= 2) {
+                return { min_qty: Math.max(1, parseInt(row[0], 10) || 1), unit_price: parseFloat(row[1]) || 0 };
+            }
+            if (row && typeof row === 'object' && row.min_qty !== undefined && row.unit_price !== undefined) {
+                return { min_qty: Math.max(1, parseInt(row.min_qty, 10) || 1), unit_price: parseFloat(row.unit_price) || 0 };
+            }
+            return null;
+        }).filter(Boolean).sort(function (a, b) { return a.min_qty - b.min_qty; });
+
+        return parsed.map(function (tier, idx) {
+            var nextMin = idx + 1 < parsed.length ? parsed[idx + 1].min_qty : null;
+            var max = nextMin && nextMin > tier.min_qty ? nextMin - 1 : null;
+            var label = max ? (tier.min_qty === max ? tier.min_qty + ' pc' : tier.min_qty + '–' + max + ' pcs') : tier.min_qty + '+ pcs';
+            return { min_qty: tier.min_qty, max_qty: max, unit_price: tier.unit_price, label: label };
+        });
+    }
+
+    function renderTiers(sku) {
+        var tiers = normalizeTiersForSku(sku);
+        if (!wrap || !tbody) return;
+        if (tiers.length === 0) {
+            wrap.hidden = true;
+            return;
+        }
+        wrap.hidden = false;
+        var basePrice = tiers[0].unit_price;
+        tbody.innerHTML = tiers.map(function (t) {
+            var pct = basePrice > 0 ? Math.round(((basePrice - t.unit_price) / basePrice) * 100) : 0;
+            return '<tr data-min-qty="' + t.min_qty + '" data-unit-price="' + t.unit_price + '" style="border-bottom:1px solid var(--border-light);">'
+                + '<td style="padding:7px 8px;color:var(--ink);">' + t.label + '</td>'
+                + '<td style="padding:7px 8px;font-weight:600;color:var(--ink);">$' + t.unit_price.toFixed(2) + '</td>'
+                + '<td style="padding:7px 8px;text-align:right;color:var(--accent);">' + (pct > 0 ? 'Save ' + pct + '%' : 'Base') + '</td>'
+                + '</tr>';
+        }).join('');
+        updateCalculation();
+    }
+
+    function updateCalculation() {
+        if (!tbody || !qtyInput || !summary) return;
+        var qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+        var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+        if (rows.length === 0) {
+            summary.textContent = '';
+            return;
+        }
+
+        var activeRow = rows[0];
+        rows.forEach(function (row) {
+            var min = parseInt(row.getAttribute('data-min-qty'), 10) || 1;
+            if (qty >= min) activeRow = row;
+            row.style.background = 'transparent';
+        });
+
+        activeRow.style.background = 'rgba(103, 208, 78, 0.12)';
+        var unitPrice = parseFloat(activeRow.getAttribute('data-unit-price')) || 0;
+        var total = unitPrice * qty;
+        summary.innerHTML = 'Unit: <strong>$' + unitPrice.toFixed(2) + '</strong> &middot; Est. Total: <strong>$' + total.toFixed(2) + '</strong>';
+    }
+
+    if (qtyInput) {
+        qtyInput.addEventListener('input', updateCalculation);
+    }
+
+    document.addEventListener('azoogi:sku-changed', function (e) {
+        if (e.detail && e.detail.sku) {
+            currentSku = e.detail.sku;
+            renderTiers(currentSku);
+        }
+    });
+
+    updateCalculation();
+})();
+</script>
+@endif
 @endpush

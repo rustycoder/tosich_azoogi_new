@@ -52,6 +52,11 @@ class User extends Authenticatable
         return $this->isAdmin() || $this->isStaff();
     }
 
+    public function canViewTradeData(): bool
+    {
+        return $this->isActive() && ($this->isTrader() || $this->isAdmin() || $this->isStaff());
+    }
+
     public function isActive(): bool
     {
         return $this->status === Status::Active;

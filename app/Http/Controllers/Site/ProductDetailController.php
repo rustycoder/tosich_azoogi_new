@@ -82,10 +82,26 @@ class ProductDetailController extends Controller
                 ->all();
         }
 
+        $canViewTradeData = auth()->user()?->canViewTradeData() ?? false;
+        $tradeAvailability = null;
+
+        if ($canViewTradeData && $product !== null) {
+            $tradeAvailability = [
+                'stock_qty' => $product->stock_qty,
+                'stock_status' => $product->stock_status,
+                'lead_time' => $product->lead_time,
+                'backorder_eta' => $product->backorder_eta,
+                'pricing_tiers' => $product->pricing_tiers,
+                'default_tiers' => $product->resolveTradePricingTiers($product->product_code),
+            ];
+        }
+
         return view('pages.product-detail', [
             'product' => $product,
             'slug' => $product?->slug ?? $slug,
             'recommendedProducts' => $recommendedProducts,
+            'canViewTradeData' => $canViewTradeData,
+            'tradeAvailability' => $tradeAvailability,
         ]);
     }
 

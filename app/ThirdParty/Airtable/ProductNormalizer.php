@@ -159,6 +159,10 @@ final class ProductNormalizer
                 'product_images' => $this->imageUrls($fields),
                 'product_dimension' => $this->sanitize($fields['Product Dimension'] ?? $fields['Product dimension'] ?? ''),
                 'stocked_item' => $this->sanitize($fields['Stocked Item'] ?? $fields['Stock / Quantity'] ?? ''),
+                'stock_qty' => $this->integerValue($fields['Stock Qty'] ?? $fields['Stock Quantity'] ?? $fields['Stock Level'] ?? $fields['stock_qty'] ?? null),
+                'stock_status' => $this->sanitize($fields['Stock Status'] ?? $fields['Availability'] ?? $fields['stock_status'] ?? ''),
+                'lead_time' => $this->sanitize($fields['Lead Time'] ?? $fields['Lead time'] ?? $fields['lead_time'] ?? ''),
+                'backorder_eta' => $this->sanitize($fields['Backorder ETA'] ?? $fields['Backorder Eta'] ?? $fields['ETA'] ?? $fields['backorder_eta'] ?? ''),
                 'datasheet' => $this->sanitize($fields['Datasheet'] ?? $fields['datasheet'] ?? ''),
                 'datasheet_file' => $this->sanitize($fields['Datasheet File'] ?? $fields['Datasheet file'] ?? $fields['datasheet_file'] ?? $fields['Datasheet_File'] ?? ''),
                 'installation_guide_file' => $this->sanitize($fields['Installation Guide File'] ?? $fields['Installation guide file'] ?? $fields['installation_guide_file'] ?? $fields['Installation_Guide_File'] ?? $fields['Installation Guide'] ?? $fields['Installation guide'] ?? ''),
@@ -173,6 +177,7 @@ final class ProductNormalizer
                 'status' => $status !== '' ? $status : $this->sanitize($fields['Status'] ?? ''),
                 'product_features' => $features,
                 'options' => $this->parseJsonField($fields['Options'] ?? $fields['options'] ?? [], []),
+                'pricing_tiers' => $this->parseJsonField($fields['Pricing Tiers'] ?? $fields['Trade Pricing'] ?? $fields['pricing_tiers'] ?? [], []),
                 'dimming_control' => $this->booleanValue($fields['Dimming Control'] ?? $fields['Dimming control'] ?? $fields['dimming_control'] ?? $fields['Dimming_Control'] ?? false),
             ];
 
@@ -778,6 +783,19 @@ final class ProductNormalizer
             fn (mixed $item): string => trim((string) $item),
             $value,
         )));
+    }
+
+    public function integerValue(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_numeric($value)) {
+            return (int) $value;
+        }
+
+        return null;
     }
 
     public function booleanValue(mixed $value): bool

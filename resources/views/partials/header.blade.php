@@ -19,6 +19,20 @@
     }
 @endphp
 <header class="topbar {{ $topbarClass }}" id="topbar">
+    <div class="trade-notice-bar">
+        <div class="trade-notice-inner">
+            @if ($canViewTradeData ?? false)
+                <span>Trade Portal Active &mdash; <strong>{{ auth()->user()->tradeProfile?->company_name ?? auth()->user()->name }}</strong></span>
+                <form method="post" action="{{ route('logout') }}" style="display:inline;margin:0;">
+                    @csrf
+                    <button type="submit" class="trade-notice-link" style="background:none;border:0;padding:0;font:inherit;cursor:pointer;">Sign out</button>
+                </form>
+            @else
+                <span>Trade Partner? Sign in to view live stock, lead times &amp; volume pricing.</span>
+                <a class="trade-notice-link" href="{{ route('trade-login') }}">Trade Sign In &rarr;</a>
+            @endif
+        </div>
+    </div>
     <div class="util">
         <div class="util-inner">
             <div class="util-rotate" data-words='@json($words)' aria-live="polite">{{ $description }}</div>

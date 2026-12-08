@@ -20,6 +20,10 @@ use Illuminate\Support\Str;
     'cover',
     'product_code',
     'stocked_item',
+    'stock_qty',
+    'stock_status',
+    'lead_time',
+    'backorder_eta',
     'supplier_name',
     'supplier_code',
     'meta_title',
@@ -40,6 +44,7 @@ use Illuminate\Support\Str;
     'sku_mappings',
     'product_features',
     'options',
+    'pricing_tiers',
     'dimming_control',
     'created_by',
     'updated_by',
@@ -57,6 +62,7 @@ class Product extends Model
     {
         return [
             'sort_order' => 'integer',
+            'stock_qty' => 'integer',
             'dimming_control' => 'boolean',
             'product_images' => 'array',
             'product_dimension' => 'array',
@@ -72,6 +78,7 @@ class Product extends Model
             'sku_mappings' => 'array',
             'product_features' => 'array',
             'options' => 'array',
+            'pricing_tiers' => 'array',
         ];
     }
 
@@ -492,7 +499,7 @@ class Product extends Model
             return true;
         }
 
-        if ($allowPreviewForAuth && auth()->check()) {
+        if ($allowPreviewForAuth && auth()->user()?->canAccessDashboard()) {
             return true;
         }
 
@@ -518,8 +525,10 @@ class Product extends Model
     /**
      * @return array<string, mixed>
      */
-    public function toStorefrontArray(): array
+    public function toStorefrontArray(?bool $includeTradeData = null): array
     {
+        $canViewTrade = $includeTradeData ?? (auth()->user()?->canViewTradeData() ?? false);
+
         $entry = [
             'id' => $this->airtable_id,
             'product_name' => $this->product_name,
@@ -550,6 +559,14 @@ class Product extends Model
             'dimming_control' => (bool) $this->dimming_control,
         ];
 
+        if ($canViewTrade) {
+            $entry['stock_qty'] = $this->stock_qty;
+            $entry['stock_status'] = $this->stock_status;
+            $entry['lead_time'] = $this->lead_time;
+            $entry['backorder_eta'] = $this->backorder_eta;
+            $entry['pricing_tiers'] = $this->pricing_tiers;
+        }
+
         foreach ($entry as $key => $value) {
             if ($value === null || $value === '' || $value === []) {
                 unset($entry[$key]);
@@ -557,5 +574,103 @@ class Product extends Model
         }
 
         return $entry;
+    }
+
+    /**
+     * Resolve normalized volume pricing tiers for a given SKU (or 'default').
+     *
+     * @return list<array{min_qty: int, max_qty: ?int, unit_price: float, label: string}>
+     */
+    public function resolveTradePricingTiers(?string $sku = null): array
+    {
+        $raw = $this->pricing_tiers;
+        if (! is_array($raw) || $raw === []) {
+            return [];
+        }
+
+        $selected = null;
+
+        if (array_is_list($raw)) {
+            $selected = $raw;
+        } else {
+            $normalizedMap = [];
+            foreach ($raw as $key => $tiers) {
+                if (is_string($key) && is_array($tiers)) {
+                    $normalizedMap[mb_strtolower(trim($key))] = $tiers;
+                }
+            }
+
+            $skuKey = $sku !== null ? mb_strtolower(trim($sku)) : '';
+            if ($skuKey !== '' && isset($normalizedMap[$skuKey])) {
+                $selected = $normalizedMap[$skuKey];
+            } elseif (isset($normalizedMap['default'])) {
+                $selected = $normalizedMap['default'];
+            }
+        }
+
+        if (! is_array($selected) || $selected === []) {
+            return [];
+        }
+
+        $parsed = [];
+        foreach ($selected as $row) {
+            if (is_array($row) && isset($row[0], $row[1]) && is_numeric($row[0]) && is_numeric($row[1])) {
+                $parsed[] = [
+                    'min_qty' => max(1, (int) $row[0]),
+                    'unit_price' => round((float) $row[1], 2),
+                ];
+            } elseif (is_array($row) && isset($row['min_qty'], $row['unit_price']) && is_numeric($row['min_qty']) && is_numeric($row['unit_price'])) {
+                $parsed[] = [
+                    'min_qty' => max(1, (int) $row['min_qty']),
+                    'unit_price' => round((float) $row['unit_price'], 2),
+                ];
+            }
+        }
+
+        if ($parsed === []) {
+            return [];
+        }
+
+        usort($parsed, fn (array $a, array $b): int => $a['min_qty'] <=> $b['min_qty']);
+
+        $result = [];
+        $count = count($parsed);
+        $basePrice = $parsed[0]['unit_price'] ?? 0.0;
+        foreach ($parsed as $index => $tier) {
+            $min = $tier['min_qty'];
+            $nextMin = $index + 1 < $count ? $parsed[$index + 1]['min_qty'] : null;
+            $max = $nextMin !== null && $nextMin > $min ? $nextMin - 1 : null;
+            $label = $max !== null
+                ? ($min === $max ? "{$min} pc" : "{$min}–{$max} pcs")
+                : "{$min}+ pcs";
+            $savingsPct = $basePrice > 0 ? (int) round((($basePrice - $tier['unit_price']) / $basePrice) * 100) : 0;
+
+            $result[] = [
+                'min_qty' => $min,
+                'max_qty' => $max,
+                'unit_price' => $tier['unit_price'],
+                'label' => $label,
+                'savings_pct' => max(0, $savingsPct),
+            ];
+        }
+
+        return $result;
+    }
+
+    public function resolveTradeUnitPrice(int $qty, ?string $sku = null): ?float
+    {
+        $tiers = $this->resolveTradePricingTiers($sku);
+        if ($tiers === []) {
+            return null;
+        }
+
+        $matched = $tiers[0]['unit_price'];
+        foreach ($tiers as $tier) {
+            if ($qty >= $tier['min_qty']) {
+                $matched = $tier['unit_price'];
+            }
+        }
+
+        return $matched;
     }
 }

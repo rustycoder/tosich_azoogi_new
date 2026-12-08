@@ -30,7 +30,7 @@ interface IProductRepository
     /**
      * @return array{categories: list<mixed>, products: list<mixed>, tree: list<mixed>}
      */
-    public function compiled(): array;
+    public function compiled(?bool $includeTradeData = null): array;
 
     /**
      * @return array{categories: list<mixed>, products: list<mixed>, tree: list<mixed>}
