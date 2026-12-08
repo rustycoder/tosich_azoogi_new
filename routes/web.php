@@ -25,6 +25,7 @@ use App\Http\Controllers\Dashboard\SyncController;
 use App\Http\Controllers\Dashboard\TradeApplicationController;
 use App\Http\Controllers\Dashboard\TradeGuideController;
 use App\Http\Controllers\Dashboard\TradeInvitationController;
+use App\Http\Controllers\Dashboard\TradeOrderController as DashboardTradeOrderController;
 use App\Http\Controllers\Dashboard\TradePartnerController;
 use App\Http\Controllers\ProductEnquiryController;
 use App\Http\Controllers\QuoteRequestController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\Site\ProjectController as SiteProjectController;
 use App\Http\Controllers\Site\QuoteProductController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Trade\TradeOnboardingController;
+use App\Http\Controllers\Trade\TradeOrderController;
 use App\Http\Controllers\Trade\TradePasswordController;
 use App\Http\Controllers\Trade\TradeProfileController;
 use Illuminate\Support\Facades\Route;
@@ -85,6 +87,12 @@ Route::middleware(['auth', 'dashboard.access'])->prefix('dashboard')->name('dash
 
             Route::get('partners', [TradePartnerController::class, 'index'])->name('partners.index');
             Route::patch('partners/{partner}/status', [TradePartnerController::class, 'toggleStatus'])->name('partners.toggle-status');
+            Route::put('partners/{partner}/terms', [TradePartnerController::class, 'updateTerms'])->name('partners.update-terms');
+
+            Route::get('orders', [DashboardTradeOrderController::class, 'index'])->name('orders.index');
+            Route::get('orders/{order}', [DashboardTradeOrderController::class, 'show'])->name('orders.show');
+            Route::patch('orders/{order}/status', [DashboardTradeOrderController::class, 'updateStatus'])->name('orders.update-status');
+            Route::get('orders/{order}/po', [DashboardTradeOrderController::class, 'downloadPo'])->name('orders.po');
 
             Route::get('guide', TradeGuideController::class)->name('guide');
         });
@@ -268,6 +276,14 @@ Route::post('/trade/reset-password', [TradePasswordController::class, 'resetPass
 Route::middleware('auth')->prefix('trade')->name('trade.')->group(function () {
     Route::get('profile', [TradeProfileController::class, 'show'])->name('profile');
     Route::put('profile', [TradeProfileController::class, 'update'])->name('profile.update');
+
+    Route::middleware('can:place-trade-order')->group(function () {
+        Route::get('checkout', [TradeOrderController::class, 'checkout'])->name('checkout');
+        Route::post('checkout', [TradeOrderController::class, 'store'])->name('checkout.store');
+        Route::get('orders', [TradeOrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/{order}', [TradeOrderController::class, 'show'])->name('orders.show');
+        Route::get('orders/{order}/po', [TradeOrderController::class, 'downloadPo'])->name('orders.po');
+    });
 });
 
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.submit');

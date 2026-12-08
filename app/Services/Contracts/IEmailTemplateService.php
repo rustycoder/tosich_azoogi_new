@@ -40,6 +40,7 @@ interface IEmailTemplateService
     /**
      * @param  string|list<string>  $recipients
      * @param  array<string, mixed>  $tokens
+     * @param  list<array{path: string, name?: string}>  $attachments
      */
     public function sendTemplateTo(
         string $key,
@@ -47,15 +48,18 @@ interface IEmailTemplateService
         array $tokens = [],
         ?string $replyToEmail = null,
         ?string $replyToName = null,
+        array $attachments = [],
     ): bool;
 
     /**
      * @param  array<string, mixed>  $tokens
+     * @param  list<array{path: string, name?: string}>  $attachments
      */
     public function sendTemplateToConfiguredRecipients(
         string $key,
         array $tokens = [],
         ?string $replyToEmail = null,
         ?string $replyToName = null,
+        array $attachments = [],
     ): bool;
 }

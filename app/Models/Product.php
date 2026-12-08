@@ -511,7 +511,7 @@ class Product extends Model
      */
     public function quoteSummary(): array
     {
-        return [
+        $summary = [
             'id' => (string) ($this->airtable_id ?: $this->id),
             'db_id' => (string) $this->id,
             'airtable_id' => (string) $this->airtable_id,
@@ -520,6 +520,13 @@ class Product extends Model
             'image' => $this->storefrontImageUrl(),
             'url' => $this->publicPath(),
         ];
+
+        if (auth()->user()?->canPlaceTradeOrder()) {
+            $summary['pricing_tiers'] = $this->pricing_tiers ?? [];
+            $summary['default_tiers'] = $this->resolveTradePricingTiers($this->product_code);
+        }
+
+        return $summary;
     }
 
     /**

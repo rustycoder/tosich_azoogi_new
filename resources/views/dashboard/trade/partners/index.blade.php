@@ -27,6 +27,7 @@
                 <th scope="col" class="dash-sticky-col" style="min-width: 220px;">Company / Contact</th>
                 <th scope="col" style="min-width: 200px;">Email &amp; Phone</th>
                 <th scope="col" style="min-width: 140px;">Trade Type</th>
+                <th scope="col" style="min-width: 260px;">Trade Terms (PO Checkout)</th>
                 <th scope="col" style="width: 110px; text-align: center;">Status</th>
                 <th scope="col" style="min-width: 170px;">Approved</th>
             </tr>
@@ -46,6 +47,18 @@
                     <td>
                         <span class="dash-tag" style="font-size:11px;">{{ $profile?->trade_type?->label() ?? 'Trade' }}</span>
                     </td>
+                    <td>
+                        <form method="post" action="{{ route('dashboard.trade.partners.update-terms', $partner) }}" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            @csrf
+                            @method('PUT')
+                            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--dash-ink);cursor:pointer;">
+                                <input type="checkbox" name="has_trade_terms" value="1" @checked($profile?->has_trade_terms)>
+                                Enabled
+                            </label>
+                            <input type="text" name="payment_terms" value="{{ $profile?->payment_terms }}" placeholder="e.g. Net 30" style="width:95px;padding:4px 8px;border:1px solid var(--dash-line);border-radius:4px;background:var(--dash-fill);color:var(--dash-ink);font-size:12px;">
+                            <button type="submit" class="btn" style="padding:4px 8px;font-size:11px;">Save</button>
+                        </form>
+                    </td>
                     <td style="text-align: center;">
                         @include('dashboard.partials.toggle', [
                             'url' => route('dashboard.trade.partners.toggle-status', $partner),
@@ -64,7 +77,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5">
+                    <td colspan="6">
                         <div class="dash-card dash-empty">No approved trade partners yet.</div>
                     </td>
                 </tr>

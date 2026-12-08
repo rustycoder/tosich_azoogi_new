@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'phone',
     'trade_type',
     'billing_address',
+    'has_trade_terms',
+    'payment_terms',
+    'account_code',
     'approved_by',
     'approved_at',
 ])]
@@ -26,6 +29,7 @@ class TradeProfile extends Model
     {
         return [
             'trade_type' => TradeType::class,
+            'has_trade_terms' => 'boolean',
             'approved_at' => 'datetime',
         ];
     }

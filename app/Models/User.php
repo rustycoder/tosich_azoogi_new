@@ -47,6 +47,11 @@ class User extends Authenticatable
         return $this->hasOne(TradeProfile::class);
     }
 
+    public function tradeOrders(): HasMany
+    {
+        return $this->hasMany(TradeOrder::class);
+    }
+
     public function canAccessDashboard(): bool
     {
         return $this->isAdmin() || $this->isStaff();
@@ -55,6 +60,15 @@ class User extends Authenticatable
     public function canViewTradeData(): bool
     {
         return $this->isActive() && ($this->isTrader() || $this->isAdmin() || $this->isStaff());
+    }
+
+    public function canPlaceTradeOrder(): bool
+    {
+        if (! $this->isActive() || ! $this->isTrader()) {
+            return false;
+        }
+
+        return (bool) ($this->tradeProfile?->has_trade_terms ?? false);
     }
 
     public function isActive(): bool

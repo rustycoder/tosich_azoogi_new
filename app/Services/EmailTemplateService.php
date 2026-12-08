@@ -39,6 +39,10 @@ class EmailTemplateService implements IEmailTemplateService
 
     public const KEY_TRADE_PASSWORD_RESET_SUCCESSFUL = 'trade_password_reset_successful';
 
+    public const KEY_TRADE_ORDER_CONFIRMATION = 'trade_order_confirmation';
+
+    public const KEY_TRADE_ORDER_ADMIN_ALERT = 'trade_order_admin_alert';
+
     /**
      * @return Collection<int, EmailTemplate>
      */
@@ -176,6 +180,7 @@ class EmailTemplateService implements IEmailTemplateService
     /**
      * @param  string|list<string>  $recipients
      * @param  array<string, mixed>  $tokens
+     * @param  list<array{path: string, name?: string}>  $attachments
      */
     public function sendTemplateTo(
         string $key,
@@ -183,6 +188,7 @@ class EmailTemplateService implements IEmailTemplateService
         array $tokens = [],
         ?string $replyToEmail = null,
         ?string $replyToName = null,
+        array $attachments = [],
     ): bool {
         try {
             $template = $this->getOrCreate($key);
@@ -207,6 +213,7 @@ class EmailTemplateService implements IEmailTemplateService
                 renderedHtml: $body,
                 replyToEmail: $replyToEmail,
                 replyToName: $replyToName,
+                attachmentPaths: $attachments,
             ));
 
             return true;
@@ -221,12 +228,14 @@ class EmailTemplateService implements IEmailTemplateService
 
     /**
      * @param  array<string, mixed>  $tokens
+     * @param  list<array{path: string, name?: string}>  $attachments
      */
     public function sendTemplateToConfiguredRecipients(
         string $key,
         array $tokens = [],
         ?string $replyToEmail = null,
         ?string $replyToName = null,
+        array $attachments = [],
     ): bool {
         try {
             $template = $this->getOrCreate($key);
@@ -238,10 +247,15 @@ class EmailTemplateService implements IEmailTemplateService
             $recipients = $template->recipientList();
 
             if ($recipients === []) {
+                $fallback = trim((string) config('mail.sales_address', ''));
+                $recipients = $fallback !== '' ? [$fallback] : [];
+            }
+
+            if ($recipients === []) {
                 return false;
             }
 
-            return $this->sendTemplateTo($key, $recipients, $tokens, $replyToEmail, $replyToName);
+            return $this->sendTemplateTo($key, $recipients, $tokens, $replyToEmail, $replyToName, $attachments);
         } catch (Throwable $e) {
             Log::error("Failed to send configured template [{$key}]: ".$e->getMessage(), [
                 'exception' => $e,
@@ -799,6 +813,71 @@ class EmailTemplateService implements IEmailTemplateService
                     <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">Hi <strong>{{name}}</strong>,</p>
                     <p style="font-size:15px;line-height:1.6;color:#333333;">Thank you for applying for an Azoogi Trade Portal account for <strong>{{company_name}}</strong>.</p>
                     <p style="font-size:15px;line-height:1.6;color:#333333;">Unfortunately we are unable to approve your trade registration at this time. {{reason}}</p>
+                    '
+                ),
+                'is_active' => true,
+            ],
+            self::KEY_TRADE_ORDER_CONFIRMATION => [
+                'key' => self::KEY_TRADE_ORDER_CONFIRMATION,
+                'name' => 'Trade Order Confirmation',
+                'description' => 'Sent to a trade-terms customer after submitting a PO order or sales quote request.',
+                'recipient_emails' => '',
+                'subject' => 'Azoogi Trade Order Received — {{order_number}}',
+                'available_tokens' => [
+                    'name', 'company_name', 'email', 'order_number', 'po_number',
+                    'submission_mode', 'subtotal', 'delivery_address', 'items_table', 'order_url',
+                    'site_url', 'app_name', 'logo_url',
+                ],
+                'body_html' => $this->wrapLayout(
+                    'Trade Order Received',
+                    'Trade Order',
+                    '
+                    <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">Hi <strong>{{name}}</strong>,</p>
+                    <p style="font-size:15px;line-height:1.6;color:#333333;">Thank you. We have received your trade submission for <strong>{{company_name}}</strong>.</p>
+                    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin:18px 0;border:1px solid #ececec;border-radius:6px;overflow:hidden;">
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;width:35%;font-size:13px;color:#555555;">Order Reference</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{order_number}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">PO Number</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{po_number}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Submission Type</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{submission_mode}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Delivery Address</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{delivery_address}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Estimated Subtotal</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{subtotal}}</td></tr>
+                    </table>
+                    {{items_table}}
+                    <div style="margin-top:24px;text-align:center;">
+                        <a href="{{order_url}}" style="display:inline-block;background:#2d7a1e;color:#ffffff;padding:12px 28px;font-size:14px;font-weight:600;border-radius:6px;text-decoration:none;">View Order Details &rarr;</a>
+                    </div>
+                    '
+                ),
+                'is_active' => true,
+            ],
+            self::KEY_TRADE_ORDER_ADMIN_ALERT => [
+                'key' => self::KEY_TRADE_ORDER_ADMIN_ALERT,
+                'name' => 'New Trade PO Order (Sales Alert)',
+                'description' => 'Sent to sales/admin when a trade-terms customer submits a PO order or emails their cart.',
+                'recipient_emails' => 'sales@azoogi.com',
+                'subject' => 'New Trade {{submission_mode}}: {{order_number}} — {{company_name}}',
+                'available_tokens' => [
+                    'name', 'company_name', 'email', 'phone', 'order_number', 'po_number',
+                    'submission_mode', 'subtotal', 'delivery_address', 'notes', 'items_table', 'dashboard_url',
+                    'site_url', 'app_name', 'logo_url',
+                ],
+                'body_html' => $this->wrapLayout(
+                    'New Trade Order / PO Submission',
+                    'Sales Alert',
+                    '
+                    <p style="font-size:15px;line-height:1.6;color:#333333;margin-top:0;">A trade-terms customer has submitted a cart order.</p>
+                    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin:18px 0;border:1px solid #ececec;border-radius:6px;overflow:hidden;">
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;width:35%;font-size:13px;color:#555555;">Order Reference</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{order_number}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Company</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{company_name}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Contact</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{name}} ({{email}} &middot; {{phone}})</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">PO Number</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{po_number}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Delivery Address</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{delivery_address}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Notes</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{notes}}</td></tr>
+                        <tr><td style="padding:10px 14px;background:#f9fafb;font-weight:600;font-size:13px;color:#555555;">Estimated Subtotal</td><td style="padding:10px 14px;font-size:14px;color:#111111;">{{subtotal}}</td></tr>
+                    </table>
+                    {{items_table}}
+                    <div style="margin-top:24px;text-align:center;">
+                        <a href="{{dashboard_url}}" style="display:inline-block;background:#0b0b0b;color:#ffffff;padding:12px 28px;font-size:14px;font-weight:600;border-radius:6px;text-decoration:none;">View Order in Dashboard &rarr;</a>
+                    </div>
                     '
                 ),
                 'is_active' => true,

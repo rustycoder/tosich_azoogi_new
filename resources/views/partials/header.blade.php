@@ -34,6 +34,10 @@
                             </button>
                             <div class="trade-account-dropdown" role="menu" hidden>
                                 <a href="{{ route('trade.profile') }}" role="menuitem">View Profile</a>
+                                @if (auth()->user()->canPlaceTradeOrder())
+                                    <a href="{{ route('trade.orders.index') }}" role="menuitem">My Orders</a>
+                                    <a href="{{ route('trade.checkout') }}" role="menuitem">PO Checkout</a>
+                                @endif
                                 <form method="post" action="{{ route('logout') }}" style="margin:0;">
                                     @csrf
                                     <button type="submit" role="menuitem">Log out</button>

@@ -36,6 +36,7 @@ use App\Services\Contracts\IProfileService;
 use App\Services\Contracts\IProjectService;
 use App\Services\Contracts\IStaffService;
 use App\Services\Contracts\ITradeOnboardingService;
+use App\Services\Contracts\ITradeOrderService;
 use App\Services\Contracts\ITurnstileService;
 use App\Services\Contracts\IVisitorOriginService;
 use App\Services\DashboardMetricsService;
@@ -51,6 +52,7 @@ use App\Services\ProfileService;
 use App\Services\ProjectService;
 use App\Services\StaffService;
 use App\Services\TradeOnboardingService;
+use App\Services\TradeOrderService;
 use App\Services\TurnstileService;
 use App\Services\VisitorOriginService;
 use App\Support\PageMetaBag;
@@ -79,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(IProjectService::class, ProjectService::class);
         $this->app->bind(IStaffService::class, StaffService::class);
         $this->app->bind(ITradeOnboardingService::class, TradeOnboardingService::class);
+        $this->app->bind(ITradeOrderService::class, TradeOrderService::class);
         $this->app->bind(IProfileService::class, ProfileService::class);
         $this->app->bind(IProductSyncService::class, ProductSyncService::class);
         $this->app->bind(ICatalogAuditService::class, CatalogAuditService::class);
@@ -96,6 +99,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::define('view-trade-data', fn (User $user): bool => $user->canViewTradeData());
+        Gate::define('place-trade-order', fn (User $user): bool => $user->canPlaceTradeOrder());
 
         Route::bind('staff', function (string $value) {
             return $this->app->make(IUserRepository::class)->findStaffOrFail($value);
@@ -131,6 +135,7 @@ class AppServiceProvider extends ServiceProvider
                 'quoteMeta' => isset($pages['request-a-quote']) ? PageMetaBag::for($pages['request-a-quote']) : PageMetaBag::empty(),
                 'navigationCatalog' => $this->app->make(IProductRepository::class)->navigationCatalog(),
                 'canViewTradeData' => auth()->user()?->canViewTradeData() ?? false,
+                'canPlaceTradeOrder' => auth()->user()?->canPlaceTradeOrder() ?? false,
             ]);
         });
     }
