@@ -39,6 +39,7 @@ use App\Http\Controllers\Site\QuoteProductController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Trade\TradeOnboardingController;
 use App\Http\Controllers\Trade\TradePasswordController;
+use App\Http\Controllers\Trade\TradeProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -263,6 +264,11 @@ Route::post('/trade/forgot-password', [TradePasswordController::class, 'sendRese
     ->name('trade.password.email');
 Route::get('/trade/reset-password/{token}', [TradePasswordController::class, 'showResetForm'])->name('trade.password.reset');
 Route::post('/trade/reset-password', [TradePasswordController::class, 'resetPassword'])->name('trade.password.update');
+
+Route::middleware('auth')->prefix('trade')->name('trade.')->group(function () {
+    Route::get('profile', [TradeProfileController::class, 'show'])->name('profile');
+    Route::put('profile', [TradeProfileController::class, 'update'])->name('profile.update');
+});
 
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.submit');
 Route::get('/quote-products', QuoteProductController::class)

@@ -147,4 +147,49 @@ class TradeVisibilityTest extends TestCase
         $this->assertSame(36.00, $product->resolveTradeUnitPrice(100, 'GL001-BLK'));
         $this->assertSame(48.00, $product->resolveTradeUnitPrice(10, 'GL001-BLK'));
     }
+
+    public function test_header_shows_welcome_dropdown_for_trader_and_profile_page_works(): void
+    {
+        $trader = User::factory()->create([
+            'name' => 'Sam Sparks',
+            'user_type' => UserType::Trader,
+            'status' => Status::Active,
+        ]);
+
+        $trader->tradeProfile()->create([
+            'company_name' => 'Sparks Electrical',
+            'phone' => '0412000111',
+            'trade_type' => 'electrician_builder',
+        ]);
+
+        $this->get('/products')
+            ->assertOk()
+            ->assertSee('Trade Login')
+            ->assertDontSee('data-trade-account-menu')
+            ->assertDontSee('Welcome Sam Sparks');
+
+        $this->actingAs($trader)
+            ->get('/products')
+            ->assertOk()
+            ->assertSee('data-trade-account-menu')
+            ->assertSee('Welcome Sam Sparks')
+            ->assertSee('View Profile')
+            ->assertSee('Log out');
+
+        $this->actingAs($trader)
+            ->get(route('trade.profile'))
+            ->assertOk()
+            ->assertSee('Sparks Electrical');
+
+        $this->actingAs($trader)
+            ->put(route('trade.profile.update'), [
+                'name' => 'Sam Sparks Jr',
+                'phone' => '0499888777',
+                'billing_address' => '55 Pitt St, Sydney NSW',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('Sam Sparks Jr', $trader->fresh()->name);
+        $this->assertSame('0499888777', $trader->fresh()->tradeProfile->phone);
+    }
 }

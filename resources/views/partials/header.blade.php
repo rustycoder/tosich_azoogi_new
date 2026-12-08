@@ -26,7 +26,25 @@
                 <div class="top-con">
                     <a href="{{ tel_href($phone) }}">{{ $phone }}</a>
                     <a href="mailto:{{ $email }}">{{ $email }}</a>
-                    <a href="{{ url('/trade-login') }}">Trade Login</a>
+                    @if (auth()->check() && auth()->user()->isTrader())
+                        <div class="trade-account-menu" data-trade-account-menu>
+                            <button type="button" class="trade-account-trigger" aria-expanded="false" aria-haspopup="menu">
+                                <span>Welcome {{ auth()->user()->name }}</span>
+                                <span class="caret" aria-hidden="true">&#9662;</span>
+                            </button>
+                            <div class="trade-account-dropdown" role="menu" hidden>
+                                <a href="{{ route('trade.profile') }}" role="menuitem">View Profile</a>
+                                <form method="post" action="{{ route('logout') }}" style="margin:0;">
+                                    @csrf
+                                    <button type="submit" role="menuitem">Log out</button>
+                                </form>
+                            </div>
+                        </div>
+                    @elseif (auth()->check() && auth()->user()->canAccessDashboard())
+                        <a href="{{ route('dashboard.home') }}">Dashboard</a>
+                    @else
+                        <a href="{{ url('/trade-login') }}">Trade Login</a>
+                    @endif
                 </div>
                 @include('partials.theme-toggle')
             </div>
@@ -88,3 +106,37 @@
         </div>
     </div>
 </header>
+@auth
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var menu = document.querySelector('[data-trade-account-menu]');
+    if (!menu) return;
+    var trigger = menu.querySelector('.trade-account-trigger');
+    var dropdown = menu.querySelector('.trade-account-dropdown');
+    if (!trigger || !dropdown) return;
+
+    function setOpen(open) {
+        menu.classList.toggle('is-open', open);
+        trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        dropdown.hidden = !open;
+    }
+
+    trigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setOpen(dropdown.hidden);
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!menu.contains(e.target)) {
+            setOpen(false);
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            setOpen(false);
+        }
+    });
+});
+</script>
+@endauth
