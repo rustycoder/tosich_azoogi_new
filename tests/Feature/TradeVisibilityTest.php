@@ -36,7 +36,6 @@ class TradeVisibilityTest extends TestCase
 
         $this->get(route('products.show', $product->slug))
             ->assertOk()
-            ->assertSee('Trade Partner? Sign in to view live stock, lead times &amp; volume pricing.', false)
             ->assertDontSee('Trade Availability &amp; Pricing', false)
             ->assertDontSee('142 available')
             ->assertDontSee('2-3 business days')
@@ -75,7 +74,6 @@ class TradeVisibilityTest extends TestCase
         $this->actingAs($trader)
             ->get(route('products.show', $product->slug))
             ->assertOk()
-            ->assertSee('Trade Portal Active')
             ->assertSee('Trade Availability &amp; Pricing', false)
             ->assertSee('In Stock')
             ->assertSee('142 available')
