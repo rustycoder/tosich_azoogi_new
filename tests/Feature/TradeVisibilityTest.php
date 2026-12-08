@@ -193,4 +193,40 @@ class TradeVisibilityTest extends TestCase
         $this->assertSame('Sam Sparks Jr', $trader->fresh()->name);
         $this->assertSame('0499888777', $trader->fresh()->tradeProfile->phone);
     }
+
+    public function test_dashboard_products_table_displays_stock_and_pricing_columns(): void
+    {
+        $admin = User::factory()->create([
+            'user_type' => UserType::Admin,
+            'status' => Status::Active,
+        ]);
+
+        Product::query()->create([
+            'airtable_id' => 'recDash01',
+            'product_name' => 'Dashboard Trade Product',
+            'slug' => 'dashboard-trade-product',
+            'status' => 'Publish',
+            'product_code' => 'DT-100',
+            'stock_qty' => 250,
+            'stock_status' => 'In Stock',
+            'lead_time' => '2-3 days',
+            'backorder_eta' => '2027-01-10',
+            'pricing_tiers' => [
+                'default' => [[1, 50.00], [100, 38.00]],
+            ],
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard.products.index'))
+            ->assertOk()
+            ->assertSee('Stock Qty')
+            ->assertSee('Stock Status')
+            ->assertSee('Lead Time')
+            ->assertSee('Backorder ETA')
+            ->assertSee('Pricing Tiers')
+            ->assertSee('250')
+            ->assertSee('2-3 days')
+            ->assertSee('2027-01-10')
+            ->assertSee('$38.00');
+    }
 }

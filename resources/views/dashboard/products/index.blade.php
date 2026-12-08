@@ -93,7 +93,7 @@
                 <th scope="colgroup" colspan="4" class="dash-group-th is-specs" style="text-align: center;">
                     <span class="dash-group-badge is-specs">3. Specifications &amp; Configurator</span>
                 </th>
-                <th scope="colgroup" colspan="3" class="dash-group-th is-supplier" style="text-align: center;">
+                <th scope="colgroup" colspan="8" class="dash-group-th is-supplier" style="text-align: center;">
                     <span class="dash-group-badge is-supplier">4. Supplier &amp; Inventory</span>
                 </th>
                 <th scope="colgroup" colspan="5" class="dash-group-th is-docs" style="text-align: center;">
@@ -127,10 +127,15 @@
                 <th scope="col" class="dash-col-th is-specs" style="min-width: 160px;">SKU Mapping</th>
                 <th scope="col" class="dash-col-th is-specs" style="width: 80px; text-align: center;">Dimming</th>
 
-                <!-- Group 4: Supplier & Inventory (3 cols) -->
+                <!-- Group 4: Supplier & Inventory (8 cols) -->
                 <th scope="col" class="dash-col-th is-supplier" style="min-width: 140px;">Supplier Name</th>
                 <th scope="col" class="dash-col-th is-supplier" style="min-width: 130px;">Supplier Code</th>
                 <th scope="col" class="dash-col-th is-supplier" style="min-width: 110px;">Stock</th>
+                <th scope="col" class="dash-col-th is-supplier" style="width: 90px; text-align: center;">Stock Qty</th>
+                <th scope="col" class="dash-col-th is-supplier" style="min-width: 130px;">Stock Status</th>
+                <th scope="col" class="dash-col-th is-supplier" style="min-width: 140px;">Lead Time</th>
+                <th scope="col" class="dash-col-th is-supplier" style="min-width: 120px;">Backorder ETA</th>
+                <th scope="col" class="dash-col-th is-supplier" style="min-width: 220px;">Pricing Tiers</th>
 
                 <!-- Group 5: Technical Documents (5 cols) -->
                 <th scope="col" class="dash-col-th is-docs" style="width: 85px; text-align: center;">Datasheet</th>
@@ -163,6 +168,8 @@
                     $manual = $product->manualUrl();
                     $guide = $product->guideUrl();
                     $ies = $product->iesUrl();
+                    $resolvedTiers = $product->resolveTradePricingTiers($product->product_code);
+                    $skuTierCount = is_array($product->pricing_tiers) && ! array_is_list($product->pricing_tiers) ? count($product->pricing_tiers) : 1;
                 @endphp
                 <tr>
                     <!-- 1. Primary ID & Visuals -->
@@ -423,10 +430,54 @@
                         @endif
                     </td>
 
-                    <!-- Stock Status -->
+                    <!-- Stocked Item -->
                     <td>
                         @if (filled($product->stocked_item))
                             <span class="dash-tag" style="font-size: 10.5px; width: fit-content;">{{ $product->stocked_item }}</span>
+                        @endif
+                    </td>
+
+                    <!-- Stock Qty -->
+                    <td style="text-align: center;">
+                        @if ($product->stock_qty !== null)
+                            <span class="dash-code-badge">{{ number_format($product->stock_qty) }}</span>
+                        @endif
+                    </td>
+
+                    <!-- Stock Status -->
+                    <td>
+                        @if (filled($product->stock_status))
+                            <span class="dash-tag" style="font-size: 11px; width: fit-content;">{{ $product->stock_status }}</span>
+                        @endif
+                    </td>
+
+                    <!-- Lead Time -->
+                    <td>
+                        @if (filled($product->lead_time))
+                            <span style="font-size: 12px; color: var(--dash-ink);">{{ $product->lead_time }}</span>
+                        @endif
+                    </td>
+
+                    <!-- Backorder ETA -->
+                    <td>
+                        @if (filled($product->backorder_eta))
+                            <span class="dash-code-badge">{{ $product->backorder_eta }}</span>
+                        @endif
+                    </td>
+
+                    <!-- Pricing Tiers -->
+                    <td>
+                        @if ($resolvedTiers !== [])
+                            <div style="display:flex;flex-direction:column;gap:3px;" title="{{ json_encode($product->pricing_tiers) }}">
+                                @foreach (array_slice($resolvedTiers, 0, 3) as $tier)
+                                    <span style="font-size:11px;color:var(--dash-ink);white-space:nowrap;">
+                                        <strong>{{ $tier['label'] }}:</strong> ${{ number_format($tier['unit_price'], 2) }}
+                                    </span>
+                                @endforeach
+                                @if ($skuTierCount > 1)
+                                    <span style="font-size:10.5px;color:var(--dash-muted);">{{ $skuTierCount }} SKU tier sets</span>
+                                @endif
+                            </div>
                         @endif
                     </td>
 
@@ -562,7 +613,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="27">
+                    <td colspan="32">
                         <div class="dash-card dash-empty">
                             {{ $search === '' ? 'No products yet. Run Sync to pull from Airtable.' : 'No products match "' . $search . '".' }}
                         </div>
