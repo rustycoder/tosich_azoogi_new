@@ -123,7 +123,7 @@
                         @php($stockStatusLower = mb_strtolower((string) ($tradeAvailability['stock_status'] ?? '')))
                         @php($isWarnStock = str_contains($stockStatusLower, 'enquire') || str_contains($stockStatusLower, 'backorder') || str_contains($stockStatusLower, 'out'))
                         <div class="trade-panel" id="trade-availability-panel"
-                             data-pricing-tiers="{{ e(json_encode($tradeAvailability['pricing_tiers'] ?? [])) }}"
+                             data-pricing-tiers="{{ json_encode($tradeAvailability['pricing_tiers'] ?? []) }}"
                              data-default-sku="{{ $product?->product_code ?? '' }}">
                             <div class="trade-panel-head">
                                 <span class="trade-panel-title">Trade Availability &amp; Pricing</span>

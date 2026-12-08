@@ -79,7 +79,8 @@ class TradeVisibilityTest extends TestCase
             ->assertSee('142 available')
             ->assertSee('2-3 business days')
             ->assertSee('15 Jan 2027')
-            ->assertSee('$34.00');
+            ->assertSee('$34.00')
+            ->assertDontSee('&amp;quot;', false);
 
         $compiled = app(IProductRepository::class)->compiled(true);
         $this->assertSame(142, $compiled['products'][0]['stock_qty']);
