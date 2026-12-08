@@ -601,32 +601,15 @@ a.meta-badge:hover {
   cursor: not-allowed;
 }
 
-/* Trade availability & pricing panel */
+/* Trade availability & pricing panel (matches .config-workspace) */
 .trade-panel {
-  margin: 22px 0 24px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card-bg);
-  overflow: hidden;
+  margin: 12px 0 24px;
 }
 
-.trade-panel-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--border-light);
-  background: rgba(128, 128, 128, 0.03);
-}
-
-.trade-panel-title {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
+.trade-panel h3 {
+  font-family: var(--font-sans);
+  margin: 0 0 16px;
+  color: var(--ink);
 }
 
 .trade-stock-pill {
@@ -659,62 +642,27 @@ a.meta-badge:hover {
   background: #d97706;
 }
 
-.trade-panel-meta {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px 20px;
-  padding: 16px 18px;
-}
-
-.trade-meta-item {
-  display: grid;
-  gap: 3px;
-}
-
-.trade-meta-label {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .trade-meta-value {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .trade-tiers-section {
-  padding: 16px 18px 18px;
-  border-top: 1px solid var(--border-light);
+  padding-top: 2px;
 }
 
 .trade-qty-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.trade-qty-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.trade-qty-control label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
+  gap: 14px;
+  flex: 1;
 }
 
 .trade-qty-control input {
   width: 88px;
-  padding: 7px 10px;
+  padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--bg);
@@ -745,10 +693,11 @@ a.meta-badge:hover {
   border-collapse: collapse;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  margin-top: 6px;
 }
 
 .trade-tiers-table th {
-  padding: 7px 10px;
+  padding: 8px 10px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -764,7 +713,7 @@ a.meta-badge:hover {
 }
 
 .trade-tiers-table td {
-  padding: 8px 10px;
+  padding: 9px 10px;
   border-bottom: 1px solid var(--border-light);
   color: var(--ink);
 }

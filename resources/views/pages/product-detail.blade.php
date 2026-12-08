@@ -119,72 +119,6 @@
                     </div>
                     <!-- PRODUCT SHORT DESCRIPTION END -->
 
-                    @if (($canViewTradeData ?? false) && $tradeAvailability !== null)
-                        @php($stockStatusLower = mb_strtolower((string) ($tradeAvailability['stock_status'] ?? '')))
-                        @php($isWarnStock = str_contains($stockStatusLower, 'enquire') || str_contains($stockStatusLower, 'backorder') || str_contains($stockStatusLower, 'out'))
-                        <div class="trade-panel" id="trade-availability-panel"
-                             data-pricing-tiers="{{ json_encode($tradeAvailability['pricing_tiers'] ?? []) }}"
-                             data-default-sku="{{ $product?->product_code ?? '' }}">
-                            <div class="trade-panel-head">
-                                <span class="trade-panel-title">Trade Availability &amp; Pricing</span>
-                                @if (filled($tradeAvailability['stock_status']) || $tradeAvailability['stock_qty'] !== null)
-                                    <span class="trade-stock-pill {{ $isWarnStock ? 'is-warn' : '' }}">
-                                        {{ $tradeAvailability['stock_status'] ?: 'Stock' }}
-                                        @if ($tradeAvailability['stock_qty'] !== null)
-                                            &middot; {{ number_format($tradeAvailability['stock_qty']) }} available
-                                        @endif
-                                    </span>
-                                @endif
-                            </div>
-
-                            @if (filled($tradeAvailability['lead_time']) || filled($tradeAvailability['backorder_eta']))
-                                <div class="trade-panel-meta">
-                                    @if (filled($tradeAvailability['lead_time']))
-                                        <div class="trade-meta-item">
-                                            <span class="trade-meta-label">Lead Time</span>
-                                            <span class="trade-meta-value">{{ $tradeAvailability['lead_time'] }}</span>
-                                        </div>
-                                    @endif
-                                    @if (filled($tradeAvailability['backorder_eta']))
-                                        <div class="trade-meta-item">
-                                            <span class="trade-meta-label">Backorder ETA</span>
-                                            <span class="trade-meta-value">{{ $tradeAvailability['backorder_eta'] }}</span>
-                                        </div>
-                                    @endif
-                                </div>
-                            @endif
-
-                            <div class="trade-tiers-section" id="trade-pricing-tiers-wrap" @if (empty($tradeAvailability['default_tiers'])) hidden @endif>
-                                <div class="trade-qty-bar">
-                                    <div class="trade-qty-control">
-                                        <label for="trade-qty-input">Quantity</label>
-                                        <input id="trade-qty-input" type="number" min="1" value="1">
-                                    </div>
-                                    <div class="trade-calc-summary" id="trade-calc-summary"></div>
-                                </div>
-
-                                <table class="trade-tiers-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Quantity</th>
-                                            <th>Unit Price (AUD)</th>
-                                            <th>Savings</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="trade-tiers-tbody">
-                                        @foreach ($tradeAvailability['default_tiers'] as $index => $tier)
-                                            <tr data-min-qty="{{ $tier['min_qty'] }}" data-unit-price="{{ $tier['unit_price'] }}">
-                                                <td>{{ $tier['label'] }}</td>
-                                                <td style="font-weight:600;">${{ number_format($tier['unit_price'], 2) }}</td>
-                                                <td style="color:var(--accent);">{{ ($tier['savings_pct'] ?? 0) > 0 ? 'Save '.$tier['savings_pct'].'%' : 'Base' }}</td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    @endif
-
                     <!-- B2B ACTION BUTTONS START -->
                     <div class="gallery-actions"
                         style="display: flex; gap: 16px; justify-content: flex-start; margin-top: 24px;">
@@ -250,6 +184,73 @@
                             </div>
                         </div>
                         <!-- PRODUCT B2B ICONS ROW END -->
+
+                        @if (($canViewTradeData ?? false) && $tradeAvailability !== null)
+                            @php($stockStatusLower = mb_strtolower((string) ($tradeAvailability['stock_status'] ?? '')))
+                            @php($isWarnStock = str_contains($stockStatusLower, 'enquire') || str_contains($stockStatusLower, 'backorder') || str_contains($stockStatusLower, 'out'))
+                            <div class="trade-panel config-workspace" id="trade-availability-panel"
+                                 data-pricing-tiers="{{ json_encode($tradeAvailability['pricing_tiers'] ?? []) }}"
+                                 data-default-sku="{{ $product?->product_code ?? '' }}">
+                                <h3>Trade Availability &amp; Pricing</h3>
+
+                                @if (filled($tradeAvailability['stock_status']) || $tradeAvailability['stock_qty'] !== null)
+                                    <div class="config-group">
+                                        <span class="config-group-title">Availability</span>
+                                        <span class="trade-stock-pill {{ $isWarnStock ? 'is-warn' : '' }}">
+                                            {{ $tradeAvailability['stock_status'] ?: 'Stock' }}
+                                            @if ($tradeAvailability['stock_qty'] !== null)
+                                                &middot; {{ number_format($tradeAvailability['stock_qty']) }} available
+                                            @endif
+                                        </span>
+                                    </div>
+                                @endif
+
+                                @if (filled($tradeAvailability['lead_time']))
+                                    <div class="config-group">
+                                        <span class="config-group-title">Lead Time</span>
+                                        <span class="trade-meta-value">{{ $tradeAvailability['lead_time'] }}</span>
+                                    </div>
+                                @endif
+
+                                @if (filled($tradeAvailability['backorder_eta']))
+                                    <div class="config-group">
+                                        <span class="config-group-title">Backorder ETA</span>
+                                        <span class="trade-meta-value">{{ $tradeAvailability['backorder_eta'] }}</span>
+                                    </div>
+                                @endif
+
+                                <div class="trade-tiers-section" id="trade-pricing-tiers-wrap" @if (empty($tradeAvailability['default_tiers'])) hidden @endif>
+                                    <div class="config-group">
+                                        <label class="config-group-title" for="trade-qty-input">Quantity</label>
+                                        <div class="trade-qty-bar">
+                                            <div class="trade-qty-control">
+                                                <input id="trade-qty-input" type="number" min="1" value="1">
+                                            </div>
+                                            <div class="trade-calc-summary" id="trade-calc-summary"></div>
+                                        </div>
+                                    </div>
+
+                                    <table class="trade-tiers-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Quantity</th>
+                                                <th>Unit Price (AUD)</th>
+                                                <th>Savings</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="trade-tiers-tbody">
+                                            @foreach ($tradeAvailability['default_tiers'] as $index => $tier)
+                                                <tr data-min-qty="{{ $tier['min_qty'] }}" data-unit-price="{{ $tier['unit_price'] }}">
+                                                    <td>{{ $tier['label'] }}</td>
+                                                    <td style="font-weight:600;">${{ number_format($tier['unit_price'], 2) }}</td>
+                                                    <td style="color:var(--accent);">{{ ($tier['savings_pct'] ?? 0) > 0 ? 'Save '.$tier['savings_pct'].'%' : 'Base' }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        @endif
 
                         <!-- PRODUCT SPECIFICATION DOWNLOAD OPTION START -->
                         <div class="specification-download-section" id="specification-download-section"
