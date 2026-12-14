@@ -9,25 +9,55 @@
 @endsection
 
 @section('ogType', 'product')
-@section('ogImage', $product?->primary_image_url ?? asset('assets/logo_dark.png'))
+@section('ogImage', $product?->absoluteCoverUrl() ?? asset('assets/logo_dark.png'))
+
+@if ($product)
+    @section('canonical', url($product->publicPath()))
+@endif
 
 @section('schema')
     @php
-        $productSchema = [
+        $productCanonicalUrl = $product ? url($product->publicPath()) : url()->current();
+        $productSchema = array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'Product',
             'name' => $product?->product_name ?? 'Azoogi Lighting Product',
-            'image' => $product?->primary_image_url ?? asset('assets/logo_dark.png'),
+            'url' => $productCanonicalUrl,
+            'sku' => $product?->product_code ?: null,
+            'mpn' => $product?->product_code ?: null,
+            'image' => $product?->absoluteCoverUrl() ?? asset('assets/logo_dark.png'),
             'description' => !empty($product?->meta_description) ? $product->meta_description : (!empty($product?->product_description) ? \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($product->product_description))), 250) : 'Azoogi architectural lighting fixture.'),
             'brand' => [
                 '@type' => 'Brand',
                 'name' => 'Azoogi',
             ],
             'category' => $product?->category ?? 'Architectural Lighting',
+        ], fn ($value) => $value !== null);
+
+        $breadcrumbItems = [
+            ['name' => 'Home', 'url' => url('/')],
+            ['name' => 'Products', 'url' => url('/products')],
+        ];
+        foreach ($product?->breadcrumbCategories() ?? [] as $breadcrumbCategory) {
+            $breadcrumbItems[] = ['name' => $breadcrumbCategory, 'url' => url('/products').'?category='.urlencode($breadcrumbCategory)];
+        }
+        $breadcrumbItems[] = ['name' => $product?->product_name ?? 'Product', 'url' => $productCanonicalUrl];
+
+        $breadcrumbSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => collect($breadcrumbItems)->values()->map(fn (array $item, int $index): array => [
+                '@type' => 'ListItem',
+                'position' => $index + 1,
+                'name' => $item['name'],
+                'item' => $item['url'],
+            ])->all(),
         ];
     @endphp
     <script
-        type="application/ld+json">{!! json_encode($productSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        type="application/ld+json">{!! json_encode($productSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+    <script
+        type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endsection
 
 @section('chrome', 'full')
@@ -48,10 +78,12 @@
                 <a href="/">Home</a>
                 <span>/</span>
                 <a href="/products">Products</a>
+                @foreach ($product?->breadcrumbCategories() ?? [] as $breadcrumbCategory)
+                    <span>/</span>
+                    <a href="/products?category={{ urlencode($breadcrumbCategory) }}">{{ $breadcrumbCategory }}</a>
+                @endforeach
                 <span>/</span>
-                <a href="#">IP67 Neon</a>
-                <span>/</span>
-                <span style="color: var(--ink);">Neon Flex Series 360</span>
+                <span style="color: var(--ink);">{{ $product?->product_name ?? 'Product' }}</span>
             </div>
             <!-- ==================== BREADCRUMBS END ==================== -->
 
@@ -63,36 +95,27 @@
 
                     <!-- PRODUCT TITLE GROUP START -->
                     <div class="product-title-group">
-                        <h1 id="product-name">Neon Flex Series 360</h1>
+                        <h1 id="product-name">{{ $product?->product_name ?? 'Azoogi Lighting Product' }}</h1>
                         <!-- <div class="product-code" id="product-code-label">MODEL: AZ-NF360-3000K-DOME</div> -->
                     </div>
                     <!-- PRODUCT TITLE GROUP END -->
 
                     <!-- PRODUCT METADATA BADGES START -->
-                    <div class="product-meta-badges">
-                        <span class="meta-badge" id="badge-ip">IP67 Waterproof</span>
-                        <span class="meta-badge">360° Light Emission</span>
-                        <a href="/warranty-returns" class="meta-badge">5-Year Warranty</a>
-                        <span class="meta-badge">24V DC Input</span>
-                        <span class="meta-badge">CRI 90+</span>
+                    @php($keywordBadges = $product?->keywordBadges() ?? [])
+                    <div class="product-meta-badges"@if ($keywordBadges === []) style="display:none;"@endif>
+                        @foreach ($keywordBadges as $keywordBadge)
+                            <span class="meta-badge">{{ $keywordBadge }}</span>
+                        @endforeach
                     </div>
                     <!-- PRODUCT METADATA BADGES END -->
 
                     <!-- PRODUCT SHORT DESCRIPTION START -->
                     <div class="product-desc" id="product-desc">
-                        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec egestas condimentum lacinia.
-                        Suspendisse nec
-                        tincidunt ante, sed sodales tellus. Aliquam quis pulvinar mi. Nunc at feugiat sem. Pellentesque
-                        molestie mi
-                        eget faucibus interdum. Quisque ornare leo sed neque ullamcorper, in viverra tellus feugiat.
-                        Phasellus augue
-                        magna, imperdiet id libero eu, ultricies cursus leo.
-
-                        Nulla neque dolor, sagittis in felis sit amet, congue iaculis magna. Fusce sodales enim sit amet dui
-                        gravida
-                        accumsan. Orci varius natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus.
-                        Morbi non
-                        dolor et dui finibus commodo rutrum et tortor.
+                        @if (filled($product?->product_description))
+                            {!! nl2br(e(trim(strip_tags($product->product_description)))) !!}
+                        @else
+                            Experience discreet luxury and a sophisticated, seamless glow that beautifully enhances your elegant spaces.
+                        @endif
                     </div>
                     <!-- PRODUCT SHORT DESCRIPTION END -->
 
@@ -120,8 +143,9 @@
 
                     <!-- MAIN IMAGE COVER START -->
                     <div class="gallery-main-wrapper">
-                        <img class="gallery-main-image" src="" id="gallery-main-img"
-                            alt="{{ $product?->product_name ?? 'Azoogi Lighting Product' }}" style="display:none;">
+                        @php($mainImageUrl = $product?->storefrontImageUrl() ?? '')
+                        <img class="gallery-main-image" src="{{ $mainImageUrl }}" id="gallery-main-img"
+                            alt="{{ $product?->product_name ?? 'Azoogi Lighting Product' }}"@if ($mainImageUrl === '') style="display:none;"@endif>
                     </div>
                     <!-- MAIN IMAGE COVER END -->
 
@@ -160,6 +184,73 @@
                             </div>
                         </div>
                         <!-- PRODUCT B2B ICONS ROW END -->
+
+                        @if (($canViewTradeData ?? false) && $tradeAvailability !== null)
+                            @php($stockStatusLower = mb_strtolower((string) ($tradeAvailability['stock_status'] ?? '')))
+                            @php($isWarnStock = str_contains($stockStatusLower, 'enquire') || str_contains($stockStatusLower, 'backorder') || str_contains($stockStatusLower, 'out'))
+                            <div class="trade-panel config-workspace" id="trade-availability-panel"
+                                 data-pricing-tiers="{{ json_encode($tradeAvailability['pricing_tiers'] ?? []) }}"
+                                 data-default-sku="{{ $product?->product_code ?? '' }}">
+                                <h3>Trade Availability &amp; Pricing</h3>
+
+                                @if (filled($tradeAvailability['stock_status']) || $tradeAvailability['stock_qty'] !== null)
+                                    <div class="config-group">
+                                        <span class="config-group-title">Availability</span>
+                                        <span class="trade-stock-pill {{ $isWarnStock ? 'is-warn' : '' }}">
+                                            {{ $tradeAvailability['stock_status'] ?: 'Stock' }}
+                                            @if ($tradeAvailability['stock_qty'] !== null)
+                                                &middot; {{ number_format($tradeAvailability['stock_qty']) }} available
+                                            @endif
+                                        </span>
+                                    </div>
+                                @endif
+
+                                @if (filled($tradeAvailability['lead_time']))
+                                    <div class="config-group">
+                                        <span class="config-group-title">Lead Time</span>
+                                        <span class="trade-meta-value">{{ $tradeAvailability['lead_time'] }}</span>
+                                    </div>
+                                @endif
+
+                                @if (filled($tradeAvailability['backorder_eta']))
+                                    <div class="config-group">
+                                        <span class="config-group-title">Backorder ETA</span>
+                                        <span class="trade-meta-value">{{ $tradeAvailability['backorder_eta'] }}</span>
+                                    </div>
+                                @endif
+
+                                <div class="trade-tiers-section" id="trade-pricing-tiers-wrap" @if (empty($tradeAvailability['default_tiers'])) hidden @endif>
+                                    <div class="config-group">
+                                        <label class="config-group-title" for="trade-qty-input">Quantity</label>
+                                        <div class="trade-qty-bar">
+                                            <div class="trade-qty-control">
+                                                <input id="trade-qty-input" type="number" min="1" value="1">
+                                            </div>
+                                            <div class="trade-calc-summary" id="trade-calc-summary"></div>
+                                        </div>
+                                    </div>
+
+                                    <table class="trade-tiers-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Quantity</th>
+                                                <th>Unit Price (AUD)</th>
+                                                <th>Savings</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="trade-tiers-tbody">
+                                            @foreach ($tradeAvailability['default_tiers'] as $index => $tier)
+                                                <tr data-min-qty="{{ $tier['min_qty'] }}" data-unit-price="{{ $tier['unit_price'] }}">
+                                                    <td>{{ $tier['label'] }}</td>
+                                                    <td style="font-weight:600;">${{ number_format($tier['unit_price'], 2) }}</td>
+                                                    <td style="color:var(--accent);">{{ ($tier['savings_pct'] ?? 0) > 0 ? 'Save '.$tier['savings_pct'].'%' : 'Base' }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        @endif
 
                         <!-- PRODUCT SPECIFICATION DOWNLOAD OPTION START -->
                         <div class="specification-download-section" id="specification-download-section"
@@ -374,7 +465,7 @@
                             <div class="configured-spec-card" id="configured-spec-card">
                                 <div class="spec-card-media">
                                     <img id="spec-card-img"
-                                        src="{{ $product?->coverUrl() ?? asset('assets/bg_default.png') }}"
+                                        src="{{ $product?->storefrontImageUrl() ?: asset('assets/bg_default.png') }}"
                                         alt="{{ $product?->product_name ?? 'Configured Product' }}">
                                 </div>
                                 <div class="spec-card-content">
@@ -1579,6 +1670,7 @@
                 const features = product.product_features || {};
                 const skuDisplay = getMappedSku(product, selectedOptions);
                 datasheetSku = skuDisplay || product.product_code || '';
+                document.dispatchEvent(new CustomEvent('azoogi:sku-changed', { detail: { sku: datasheetSku } }));
                 const specAddBtn = document.getElementById('add-to-spec-btn');
                 if (specAddBtn) {
                     specAddBtn.dataset.quoteSku = skuDisplay || '';
@@ -1920,7 +2012,17 @@
                     return;
                 }
                 clearDatasheetErrors();
+                if (datasheetSubmit) {
+                    datasheetSubmit.disabled = false;
+                    datasheetSubmit.innerHTML = 'Generate datasheet';
+                }
+                if (datasheetCancel) {
+                    datasheetCancel.disabled = false;
+                }
                 datasheetDialog?.showModal();
+                if (typeof window.renderTurnstiles === 'function') {
+                    window.renderTurnstiles();
+                }
                 document.getElementById('datasheet-project-name')?.focus();
             });
 
@@ -1954,9 +2056,50 @@
                 const catLower = (product.category || '').toLowerCase();
                 const isLinear = catLower.includes('neon') || catLower.includes('linear') || pNameLower.includes('strip') || pNameLower.includes('nnr');
 
+                const originalSubmitHtml = datasheetSubmit ? datasheetSubmit.innerHTML : 'Generate datasheet';
+
                 if (datasheetSubmit) {
                     datasheetSubmit.disabled = true;
+                    datasheetSubmit.innerHTML = `
+                        <svg class="datasheet-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25"/>
+                            <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor"/>
+                        </svg>
+                        <span>Generating datasheet...</span>
+                    `;
                 }
+                if (datasheetCancel) {
+                    datasheetCancel.disabled = true;
+                }
+
+                const getDatasheetTurnstileToken = () => {
+                    const inputVal = datasheetForm.querySelector('input[name="cf-turnstile-response"]')?.value || '';
+                    if (inputVal) {
+                        return inputVal;
+                    }
+                    if (window.turnstile && typeof window.turnstile.getResponse === 'function') {
+                        try {
+                            const widgetId = document.getElementById('datasheet-turnstile-container')?.getAttribute('data-turnstile-widget-id');
+                            return (widgetId ? window.turnstile.getResponse(widgetId) : window.turnstile.getResponse()) || '';
+                        } catch (e) {
+                            return '';
+                        }
+                    }
+                    return '';
+                };
+
+                const resetDatasheetTurnstile = () => {
+                    if (window.turnstile && typeof window.turnstile.reset === 'function') {
+                        try {
+                            const widgetId = document.getElementById('datasheet-turnstile-container')?.getAttribute('data-turnstile-widget-id');
+                            if (widgetId) {
+                                window.turnstile.reset(widgetId);
+                            } else {
+                                window.turnstile.reset();
+                            }
+                        } catch (e) { }
+                    }
+                };
 
                 try {
                     const response = await fetch(datasheetForm.action, {
@@ -1974,7 +2117,7 @@
                             product_code: product.product_code || datasheetSku || '',
                             selected_options: selected,
                             length: isLinear ? selectedLength : null,
-                            'cf-turnstile-response': datasheetForm.querySelector('input[name="cf-turnstile-response"]')?.value || (window.turnstile ? window.turnstile.getResponse() : ''),
+                            'cf-turnstile-response': getDatasheetTurnstileToken(),
                         }),
                     });
 
@@ -1988,33 +2131,34 @@
                         if (!Object.keys(errors).length) {
                             setDatasheetError('form', 'Enter the project name and client name.');
                         }
-                        if (window.turnstile) {
-                            try { window.turnstile.reset(); } catch (e) { }
-                        }
+                        resetDatasheetTurnstile();
                         return;
                     }
 
                     if (!response.ok || !payload.url) {
                         setDatasheetError('form', 'The datasheet could not be generated. Try again.');
-                        if (window.turnstile) {
-                            try { window.turnstile.reset(); } catch (e) { }
-                        }
+                        resetDatasheetTurnstile();
                         return;
                     }
 
                     datasheetDialog?.close();
-                    if (window.turnstile) {
-                        try { window.turnstile.reset(); } catch (e) { }
+                    resetDatasheetTurnstile();
+
+                    // Open the generated datasheet in a new tab; fall back to same-tab navigation if blocked by popup blocker
+                    const openedTab = window.open(payload.url, '_blank');
+                    if (!openedTab || openedTab.closed || typeof openedTab.closed === 'undefined') {
+                        window.location.assign(payload.url);
                     }
-                    window.open(payload.url, '_blank', 'noopener');
                 } catch (error) {
                     setDatasheetError('form', 'The datasheet could not be generated. Try again.');
-                    if (window.turnstile) {
-                        try { window.turnstile.reset(); } catch (e) { }
-                    }
+                    resetDatasheetTurnstile();
                 } finally {
                     if (datasheetSubmit) {
                         datasheetSubmit.disabled = false;
+                        datasheetSubmit.innerHTML = originalSubmitHtml;
+                    }
+                    if (datasheetCancel) {
+                        datasheetCancel.disabled = false;
                     }
                 }
             });
@@ -2022,4 +2166,115 @@
 
         // Inquiry form posts to the server; success is shown after redirect.
     </script>
+@if ($canViewTradeData ?? false)
+<script>
+(function () {
+    var panel = document.getElementById('trade-availability-panel');
+    if (!panel) return;
+
+    var rawTiers = {};
+    try {
+        rawTiers = JSON.parse(panel.getAttribute('data-pricing-tiers') || '{}') || {};
+    } catch (e) {
+        rawTiers = {};
+    }
+
+    var tbody = document.getElementById('trade-tiers-tbody');
+    var wrap = document.getElementById('trade-pricing-tiers-wrap');
+    var qtyInput = document.getElementById('trade-qty-input');
+    var summary = document.getElementById('trade-calc-summary');
+    var currentSku = panel.getAttribute('data-default-sku') || '';
+
+    function normalizeTiersForSku(sku) {
+        var list = null;
+        if (Array.isArray(rawTiers)) {
+            list = rawTiers;
+        } else if (rawTiers && typeof rawTiers === 'object') {
+            var map = {};
+            Object.keys(rawTiers).forEach(function (k) {
+                if (Array.isArray(rawTiers[k])) {
+                    map[k.toLowerCase().trim()] = rawTiers[k];
+                }
+            });
+            var skuKey = String(sku || '').toLowerCase().trim();
+            list = (skuKey && map[skuKey]) ? map[skuKey] : (map['default'] || null);
+        }
+
+        if (!Array.isArray(list) || list.length === 0) return [];
+
+        var parsed = list.map(function (row) {
+            if (Array.isArray(row) && row.length >= 2) {
+                return { min_qty: Math.max(1, parseInt(row[0], 10) || 1), unit_price: parseFloat(row[1]) || 0 };
+            }
+            if (row && typeof row === 'object' && row.min_qty !== undefined && row.unit_price !== undefined) {
+                return { min_qty: Math.max(1, parseInt(row.min_qty, 10) || 1), unit_price: parseFloat(row.unit_price) || 0 };
+            }
+            return null;
+        }).filter(Boolean).sort(function (a, b) { return a.min_qty - b.min_qty; });
+
+        return parsed.map(function (tier, idx) {
+            var nextMin = idx + 1 < parsed.length ? parsed[idx + 1].min_qty : null;
+            var max = nextMin && nextMin > tier.min_qty ? nextMin - 1 : null;
+            var label = max ? (tier.min_qty === max ? tier.min_qty + ' pc' : tier.min_qty + '–' + max + ' pcs') : tier.min_qty + '+ pcs';
+            return { min_qty: tier.min_qty, max_qty: max, unit_price: tier.unit_price, label: label };
+        });
+    }
+
+    function renderTiers(sku) {
+        var tiers = normalizeTiersForSku(sku);
+        if (!wrap || !tbody) return;
+        if (tiers.length === 0) {
+            wrap.hidden = true;
+            return;
+        }
+        wrap.hidden = false;
+        var basePrice = tiers[0].unit_price;
+        tbody.innerHTML = tiers.map(function (t) {
+            var pct = basePrice > 0 ? Math.round(((basePrice - t.unit_price) / basePrice) * 100) : 0;
+            return '<tr data-min-qty="' + t.min_qty + '" data-unit-price="' + t.unit_price + '" style="border-bottom:1px solid var(--border-light);">'
+                + '<td style="padding:7px 8px;color:var(--ink);">' + t.label + '</td>'
+                + '<td style="padding:7px 8px;font-weight:600;color:var(--ink);">$' + t.unit_price.toFixed(2) + '</td>'
+                + '<td style="padding:7px 8px;text-align:right;color:var(--accent);">' + (pct > 0 ? 'Save ' + pct + '%' : 'Base') + '</td>'
+                + '</tr>';
+        }).join('');
+        updateCalculation();
+    }
+
+    function updateCalculation() {
+        if (!tbody || !qtyInput || !summary) return;
+        var qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+        var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+        if (rows.length === 0) {
+            summary.textContent = '';
+            return;
+        }
+
+        var activeRow = rows[0];
+        rows.forEach(function (row) {
+            var min = parseInt(row.getAttribute('data-min-qty'), 10) || 1;
+            if (qty >= min) activeRow = row;
+            row.style.background = 'transparent';
+        });
+
+        activeRow.style.background = 'rgba(103, 208, 78, 0.12)';
+        var unitPrice = parseFloat(activeRow.getAttribute('data-unit-price')) || 0;
+        var total = unitPrice * qty;
+        summary.innerHTML = 'Unit: <strong>$' + unitPrice.toFixed(2) + '</strong> &middot; Est. Total: <strong>$' + total.toFixed(2) + '</strong>';
+    }
+
+    if (qtyInput) {
+        qtyInput.addEventListener('input', updateCalculation);
+    }
+
+    document.addEventListener('azoogi:sku-changed', function (e) {
+        if (e.detail && e.detail.sku) {
+            currentSku = e.detail.sku;
+            renderTiers(currentSku);
+        }
+    });
+
+    updateCalculation();
+})();
+</script>
+@endif
 @endpush

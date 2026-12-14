@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -39,6 +40,35 @@ class User extends Authenticatable
     public function contentPermissions(): HasMany
     {
         return $this->hasMany(ContentPermission::class);
+    }
+
+    public function tradeProfile(): HasOne
+    {
+        return $this->hasOne(TradeProfile::class);
+    }
+
+    public function tradeOrders(): HasMany
+    {
+        return $this->hasMany(TradeOrder::class);
+    }
+
+    public function canAccessDashboard(): bool
+    {
+        return $this->isAdmin() || $this->isStaff();
+    }
+
+    public function canViewTradeData(): bool
+    {
+        return $this->isActive() && ($this->isTrader() || $this->isAdmin() || $this->isStaff());
+    }
+
+    public function canPlaceTradeOrder(): bool
+    {
+        if (! $this->isActive() || ! $this->isTrader()) {
+            return false;
+        }
+
+        return (bool) ($this->tradeProfile?->has_trade_terms ?? false);
     }
 
     public function isActive(): bool

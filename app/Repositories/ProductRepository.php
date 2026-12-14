@@ -45,6 +45,10 @@ class ProductRepository implements IProductRepository
                 'cover' => $cover !== '' ? $cover : null,
                 'product_code' => $this->storedString($product['product_code'] ?? null),
                 'stocked_item' => $this->storedString($product['stocked_item'] ?? null),
+                'stock_qty' => isset($product['stock_qty']) && is_numeric($product['stock_qty']) ? (int) $product['stock_qty'] : null,
+                'stock_status' => $this->storedString($product['stock_status'] ?? null, 64),
+                'lead_time' => $this->storedString($product['lead_time'] ?? null, 120),
+                'backorder_eta' => $this->storedString($product['backorder_eta'] ?? null, 120),
                 'supplier_name' => $this->storedString($product['supplier_name'] ?? null),
                 'supplier_code' => $this->storedString($product['supplier_code'] ?? null),
                 'meta_title' => $this->storedString($product['meta_title'] ?? null, 255),
@@ -65,6 +69,7 @@ class ProductRepository implements IProductRepository
                 'sku_mappings' => $this->storedJson($product['sku_mappings'] ?? null),
                 'product_features' => $this->storedJson($product['product_features'] ?? null),
                 'options' => $this->storedJson($product['options'] ?? null),
+                'pricing_tiers' => $this->storedJson($product['pricing_tiers'] ?? null),
                 'dimming_control' => (bool) ($product['dimming_control'] ?? false),
                 'constraints' => $this->storedJson($product['constraints'] ?? null),
                 'created_by' => $userId,
@@ -84,6 +89,10 @@ class ProductRepository implements IProductRepository
                 'cover',
                 'product_code',
                 'stocked_item',
+                'stock_qty',
+                'stock_status',
+                'lead_time',
+                'backorder_eta',
                 'supplier_name',
                 'supplier_code',
                 'meta_title',
@@ -104,6 +113,7 @@ class ProductRepository implements IProductRepository
                 'sku_mappings',
                 'product_features',
                 'options',
+                'pricing_tiers',
                 'dimming_control',
                 'constraints',
                 'updated_by',
@@ -185,6 +195,9 @@ class ProductRepository implements IProductRepository
             );
 
             $orderRaw = $fields['Order'] ?? $fields['order'] ?? $fields['Sort Order'] ?? $fields['Sort order'] ?? $fields['sort_order'] ?? null;
+            $groupRaw = $fields['Attribute Group'] ?? $fields['Attribute group'] ?? $fields['Attributes Group'] ?? $fields['Attributes group'] ?? $fields['attributes group'] ?? $fields['Group'] ?? null;
+            $group = is_array($groupRaw) ? (string) ($groupRaw[0] ?? '') : (string) ($groupRaw ?? '');
+            $group = trim($group);
 
             $attributeRows[$airtableId] = [
                 'airtable_id' => $airtableId,
@@ -195,6 +208,7 @@ class ProductRepository implements IProductRepository
                 ),
                 'sort_order' => $orderRaw !== null && is_numeric($orderRaw) ? (int) $orderRaw : null,
                 'is_visible_on_filters' => $isVisibleOnFilters,
+                'attribute_group' => $group !== '' ? mb_substr($group, 0, 100) : null,
                 'created_by' => $userId,
                 'updated_by' => $userId,
                 'deleted_by' => null,
@@ -226,6 +240,7 @@ class ProductRepository implements IProductRepository
                 'icon',
                 'sort_order',
                 'is_visible_on_filters',
+                'attribute_group',
                 'updated_by',
                 'deleted_by',
                 'deleted_at',
@@ -237,8 +252,10 @@ class ProductRepository implements IProductRepository
         });
     }
 
-    public function compiled(): array
+    public function compiled(?bool $includeTradeData = null): array
     {
+        $canViewTrade = $includeTradeData ?? (auth()->user()?->canViewTradeData() ?? false);
+
         $productsQuery = Product::query()
             ->orderByRaw('sort_order is null')
             ->orderBy('sort_order')
@@ -254,7 +271,7 @@ class ProductRepository implements IProductRepository
 
         $products = $productsQuery
             ->get()
-            ->map(fn (Product $product): array => $product->toStorefrontArray())
+            ->map(fn (Product $product): array => $product->toStorefrontArray($canViewTrade))
             ->all();
 
         $categoriesQuery = ProductCategory::query()
@@ -308,44 +325,7 @@ class ProductRepository implements IProductRepository
             })
             ->all();
 
-        $filterableAttributes = ProductAttribute::query()
-            ->where('is_visible_on_filters', true)
-            ->orderByRaw('sort_order is null')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->pluck('name')
-            ->unique()
-            ->values()
-            ->all();
-
-        $attributeGroupsOrder = ProductAttribute::query()
-            ->orderByRaw('sort_order is null')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->pluck('name')
-            ->unique()
-            ->values()
-            ->all();
-
-        $attributesList = ProductAttribute::query()
-            ->whereNotNull('value')
-            ->where('value', '!=', '')
-            ->orderByRaw('sort_order is null')
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get(['name', 'value', 'sort_order']);
-
-        $attributeValuesOrder = [];
-        foreach ($attributesList as $attr) {
-            $attrName = trim($attr->name);
-            $attrVal = trim((string) $attr->value);
-            if ($attrName !== '' && $attrVal !== '') {
-                $attributeValuesOrder[$attrName] ??= [];
-                if (! in_array($attrVal, $attributeValuesOrder[$attrName], true)) {
-                    $attributeValuesOrder[$attrName][] = $attrVal;
-                }
-            }
-        }
+        [$filterableAttributes, $attributeGroupsOrder, $attributeValuesOrder] = $this->attributeCatalogMeta();
 
         return $this->normalizer->fromStored($products, $categories, $filterableAttributes, $attributeValuesOrder, $attributeGroupsOrder);
     }
@@ -377,9 +357,9 @@ class ProductRepository implements IProductRepository
                 'categories' => $p->categories,
                 'category_path' => $p->category_path,
                 'category_paths' => $p->category_paths,
-                'cover' => $p->coverUrl(),
-                'image' => $p->coverUrl(),
-                'product_images' => $p->coverUrl() !== '' ? [$p->coverUrl()] : [],
+                'cover' => $p->storefrontImageUrl(),
+                'image' => $p->storefrontImageUrl(),
+                'product_images' => $p->storefrontImageUrl() !== '' ? [$p->storefrontImageUrl()] : [],
             ])
             ->all();
 
@@ -434,7 +414,36 @@ class ProductRepository implements IProductRepository
             })
             ->all();
 
-        return $this->normalizer->fromStored($lightweightProducts, $categories, [], [], []);
+        [$filterableAttributes, $attributeGroupsOrder, $attributeValuesOrder] = $this->attributeCatalogMeta();
+
+        return $this->normalizer->fromStored($lightweightProducts, $categories, $filterableAttributes, $attributeValuesOrder, $attributeGroupsOrder);
+    }
+
+    public function storefrontProductsInCategory(string $categoryName): Collection
+    {
+        $needle = mb_strtolower(trim($categoryName));
+
+        if ($needle === '') {
+            return collect();
+        }
+
+        $productsQuery = Product::query()
+            ->orderByRaw('sort_order is null')
+            ->orderBy('sort_order')
+            ->orderBy('product_name');
+
+        if (app()->isProduction()) {
+            $productsQuery->where(function ($query): void {
+                $query->whereNull('status')
+                    ->orWhere('status', '')
+                    ->orWhereRaw('LOWER(status) = ?', ['publish']);
+            });
+        }
+
+        return $productsQuery
+            ->get()
+            ->filter(fn (Product $product): bool => $product->belongsToCategory($needle))
+            ->values();
     }
 
     public function dashboardList(string $search = '', ?string $category = null, int $perPage = 50, ?string $status = null): LengthAwarePaginator
@@ -670,19 +679,28 @@ class ProductRepository implements IProductRepository
         return $paginator;
     }
 
-    public function attributeDashboardList(string $search = '', ?string $group = null, ?bool $visibleOnly = null, int $perPage = 50): LengthAwarePaginator
-    {
+    public function attributeDashboardList(
+        string $search = '',
+        ?string $group = null,
+        ?bool $visibleOnly = null,
+        int $perPage = 50,
+        ?string $attributeName = null,
+    ): LengthAwarePaginator {
         return ProductAttribute::query()
             ->with('updater:id,name')
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('name', 'like', '%'.$search.'%')
                         ->orWhere('value', 'like', '%'.$search.'%')
+                        ->orWhere('attribute_group', 'like', '%'.$search.'%')
                         ->orWhere('airtable_id', 'like', '%'.$search.'%');
                 });
             })
             ->when(filled($group) && $group !== 'all', function ($query) use ($group): void {
-                $query->where('name', $group);
+                $query->where('attribute_group', $group);
+            })
+            ->when(filled($attributeName) && $attributeName !== 'all', function ($query) use ($attributeName): void {
+                $query->where('name', $attributeName);
             })
             ->when($visibleOnly !== null, function ($query) use ($visibleOnly): void {
                 $query->where('is_visible_on_filters', $visibleOnly);
@@ -699,6 +717,20 @@ class ProductRepository implements IProductRepository
      * @return list<string>
      */
     public function attributeGroups(): array
+    {
+        return ProductAttribute::query()
+            ->whereNotNull('attribute_group')
+            ->where('attribute_group', '!=', '')
+            ->distinct()
+            ->orderBy('attribute_group')
+            ->pluck('attribute_group')
+            ->all();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function attributeNames(): array
     {
         return ProductAttribute::query()
             ->whereNotNull('name')
@@ -736,9 +768,18 @@ class ProductRepository implements IProductRepository
             return collect();
         }
 
+        $numericIds = $wanted
+            ->filter(fn (string $id): bool => ctype_digit($id))
+            ->map(fn (string $id): int => (int) $id)
+            ->values()
+            ->all();
+
         $products = Product::query()
-            ->where(function ($query) use ($wanted): void {
-                $query->whereIn('airtable_id', $wanted->all())
+            ->where(function ($query) use ($wanted, $numericIds): void {
+                if (! empty($numericIds)) {
+                    $query->whereIn('id', $numericIds);
+                }
+                $query->orWhereIn('airtable_id', $wanted->all())
                     ->orWhereIn('product_code', $wanted->all())
                     ->orWhereIn('slug', $wanted->all());
             })
@@ -1012,6 +1053,7 @@ class ProductRepository implements IProductRepository
     private function quoteLookupKeys(Product $product): array
     {
         $keys = [
+            (string) $product->id,
             trim((string) $product->airtable_id),
             trim((string) $product->product_code),
             trim((string) $product->slug),
@@ -1032,5 +1074,52 @@ class ProductRepository implements IProductRepository
         }
 
         return array_values(array_filter($keys, fn (string $key): bool => $key !== ''));
+    }
+
+    /**
+     * @return array{0: list<string>, 1: list<string>, 2: array<string, list<string>>}
+     */
+    private function attributeCatalogMeta(): array
+    {
+        $filterableAttributes = ProductAttribute::query()
+            ->where('is_visible_on_filters', true)
+            ->orderByRaw('sort_order is null')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->pluck('name')
+            ->unique()
+            ->values()
+            ->all();
+
+        $attributeGroupsOrder = ProductAttribute::query()
+            ->orderByRaw('sort_order is null')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->pluck('name')
+            ->unique()
+            ->values()
+            ->all();
+
+        $attributesList = ProductAttribute::query()
+            ->whereNotNull('value')
+            ->where('value', '!=', '')
+            ->orderByRaw('sort_order is null')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['name', 'value']);
+
+        $attributeValuesOrder = [];
+        foreach ($attributesList as $attr) {
+            $attrName = trim((string) $attr->name);
+            $attrVal = trim((string) $attr->value);
+            if ($attrName !== '' && $attrVal !== '') {
+                $attributeValuesOrder[$attrName] ??= [];
+                if (! in_array($attrVal, $attributeValuesOrder[$attrName], true)) {
+                    $attributeValuesOrder[$attrName][] = $attrVal;
+                }
+            }
+        }
+
+        return [$filterableAttributes, $attributeGroupsOrder, $attributeValuesOrder];
     }
 }

@@ -30,12 +30,19 @@ interface IProductRepository
     /**
      * @return array{categories: list<mixed>, products: list<mixed>, tree: list<mixed>}
      */
-    public function compiled(): array;
+    public function compiled(?bool $includeTradeData = null): array;
 
     /**
      * @return array{categories: list<mixed>, products: list<mixed>, tree: list<mixed>}
      */
     public function navigationCatalog(): array;
+
+    /**
+     * Storefront-visible products assigned to a category or any of its descendants.
+     *
+     * @return Collection<int, Product>
+     */
+    public function storefrontProductsInCategory(string $categoryName): Collection;
 
     /**
      * @return LengthAwarePaginator<int, Product>
@@ -55,12 +62,17 @@ interface IProductRepository
     /**
      * @return LengthAwarePaginator<int, ProductAttribute>
      */
-    public function attributeDashboardList(string $search = '', ?string $group = null, ?bool $visibleOnly = null, int $perPage = 50): LengthAwarePaginator;
+    public function attributeDashboardList(string $search = '', ?string $group = null, ?bool $visibleOnly = null, int $perPage = 50, ?string $attributeName = null): LengthAwarePaginator;
 
     /**
      * @return list<string>
      */
     public function attributeGroups(): array;
+
+    /**
+     * @return list<string>
+     */
+    public function attributeNames(): array;
 
     public function publishedByAirtableId(string $airtableId): ?Product;
 
