@@ -45,6 +45,10 @@ class ProductRepository implements IProductRepository
                 'cover' => $cover !== '' ? $cover : null,
                 'product_code' => $this->storedString($product['product_code'] ?? null),
                 'stocked_item' => $this->storedString($product['stocked_item'] ?? null),
+                'stock_qty' => isset($product['stock_qty']) && is_numeric($product['stock_qty']) ? (int) $product['stock_qty'] : null,
+                'stock_status' => $this->storedString($product['stock_status'] ?? null, 64),
+                'lead_time' => $this->storedString($product['lead_time'] ?? null, 120),
+                'backorder_eta' => $this->storedString($product['backorder_eta'] ?? null, 120),
                 'supplier_name' => $this->storedString($product['supplier_name'] ?? null),
                 'supplier_code' => $this->storedString($product['supplier_code'] ?? null),
                 'meta_title' => $this->storedString($product['meta_title'] ?? null, 255),
@@ -65,6 +69,7 @@ class ProductRepository implements IProductRepository
                 'sku_mappings' => $this->storedJson($product['sku_mappings'] ?? null),
                 'product_features' => $this->storedJson($product['product_features'] ?? null),
                 'options' => $this->storedJson($product['options'] ?? null),
+                'pricing_tiers' => $this->storedJson($product['pricing_tiers'] ?? null),
                 'dimming_control' => (bool) ($product['dimming_control'] ?? false),
                 'constraints' => $this->storedJson($product['constraints'] ?? null),
                 'created_by' => $userId,
@@ -84,6 +89,10 @@ class ProductRepository implements IProductRepository
                 'cover',
                 'product_code',
                 'stocked_item',
+                'stock_qty',
+                'stock_status',
+                'lead_time',
+                'backorder_eta',
                 'supplier_name',
                 'supplier_code',
                 'meta_title',
@@ -104,6 +113,7 @@ class ProductRepository implements IProductRepository
                 'sku_mappings',
                 'product_features',
                 'options',
+                'pricing_tiers',
                 'dimming_control',
                 'constraints',
                 'updated_by',
@@ -242,8 +252,10 @@ class ProductRepository implements IProductRepository
         });
     }
 
-    public function compiled(): array
+    public function compiled(?bool $includeTradeData = null): array
     {
+        $canViewTrade = $includeTradeData ?? (auth()->user()?->canViewTradeData() ?? false);
+
         $productsQuery = Product::query()
             ->orderByRaw('sort_order is null')
             ->orderBy('sort_order')
@@ -259,7 +271,7 @@ class ProductRepository implements IProductRepository
 
         $products = $productsQuery
             ->get()
-            ->map(fn (Product $product): array => $product->toStorefrontArray())
+            ->map(fn (Product $product): array => $product->toStorefrontArray($canViewTrade))
             ->all();
 
         $categoriesQuery = ProductCategory::query()

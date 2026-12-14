@@ -601,6 +601,127 @@ a.meta-badge:hover {
   cursor: not-allowed;
 }
 
+/* Trade availability & pricing panel (matches .config-workspace) */
+.trade-panel {
+  margin: 12px 0 24px;
+}
+
+.trade-panel h3 {
+  font-family: var(--font-sans);
+  margin: 0 0 16px;
+  color: var(--ink);
+}
+
+.trade-stock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(103, 208, 78, 0.4);
+  background: rgba(103, 208, 78, 0.1);
+  color: var(--ink);
+}
+
+.trade-stock-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.trade-stock-pill.is-warn {
+  border-color: rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.08);
+}
+
+.trade-stock-pill.is-warn::before {
+  background: #d97706;
+}
+
+.trade-meta-value {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.trade-tiers-section {
+  padding-top: 2px;
+}
+
+.trade-qty-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+}
+
+.trade-qty-control input {
+  width: 88px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.trade-qty-control input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.trade-calc-summary {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trade-calc-summary strong {
+  color: var(--ink);
+}
+
+.trade-tiers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+
+.trade-tiers-table th {
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.trade-tiers-table th:last-child,
+.trade-tiers-table td:last-child {
+  text-align: right;
+}
+
+.trade-tiers-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--ink);
+}
+
+.trade-tiers-table tr:last-child td {
+  border-bottom: 0;
+}
+
 /* --- Specification Tabs --- */
 .tabs-container {
   margin: 60px 0;
